@@ -1,9 +1,9 @@
 import { randomBytes } from 'crypto'
-import type { H3Event } from 'h3'
+import type { RequestEvent } from 'nuxt/server'
 import type { OTP } from '../api/auth/otp/get.post'
 
 // The provider must have verified the email: it decides which account is signed in
-export async function signInWithSSO(event: H3Event, email: string) {
+export async function signInWithSSO(event: RequestEvent, email: string) {
   let user = await findAuthUserByEmail(email, { withCredentials: true })
   if (!user) {
     if (!useRuntimeConfig().autoSignup) throw createError({ status: 404, message: 'User not found' })
@@ -17,7 +17,7 @@ export async function signInWithSSO(event: H3Event, email: string) {
   return sendRedirect(event, '/')
 }
 
-async function redirectToSecondFactor(event: H3Event, email: string, factor: 'TOTP' | 'Passkey') {
+async function redirectToSecondFactor(event: RequestEvent, email: string, factor: 'TOTP' | 'Passkey') {
   // Not in the URL, so a crafted link cannot sign someone in to another account
   setCookie(event, 'sso_email', email, {
     secure: true,
@@ -29,7 +29,7 @@ async function redirectToSecondFactor(event: H3Event, email: string, factor: 'TO
   if (factor === 'Passkey') return sendRedirect(event, '/signin')
 
   const token = randomBytes(32).toString('base64url')
-  await useStorage('auth').setItem<OTP>(email, {
+  await useKV('auth').setItem<OTP>(email, {
     token: await hashPassword(token),
     attempts: 0,
     sentAt: Date.now(),

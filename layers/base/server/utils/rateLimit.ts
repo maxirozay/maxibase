@@ -1,4 +1,5 @@
-import type { H3Event } from 'h3'
+import { createError, useRuntimeConfig } from 'nuxt/server'
+import type { RequestEvent } from 'nuxt/server'
 import { isIPv6 } from 'node:net'
 
 export interface RateLimitRule {
@@ -23,7 +24,7 @@ setInterval(() => {
   }
 }, SWEEP_INTERVAL).unref?.()
 
-async function getId(event: H3Event): Promise<string> {
+async function getId(event: RequestEvent): Promise<string> {
   const { user } = await getUserSession(event)
   if (user) return user.id
   return rateLimitIP(getClientIP(event))
@@ -54,7 +55,7 @@ export function rateLimitIP(ip: string): string {
 }
 
 export async function enforceRateLimit(
-  event: H3Event,
+  event: RequestEvent,
   route: string,
   rule: RateLimitRule,
   id?: string,
@@ -100,7 +101,7 @@ const ACCOUNT_LIMITS = {
 } satisfies Record<string, RateLimitRule>
 
 export function enforceAccountLimit(
-  event: H3Event,
+  event: RequestEvent,
   kind: keyof typeof ACCOUNT_LIMITS,
   account: string,
 ) {
@@ -112,9 +113,9 @@ export function enforceAccountLimit(
   )
 }
 
-function tooManyRequests(event: H3Event, retryAfterMS: number) {
+function tooManyRequests(event: RequestEvent, retryAfterMS: number) {
   const seconds = Math.ceil(retryAfterMS / 1000)
-  setResponseHeader(event, 'Retry-After', seconds)
+  event.res.headers.set('Retry-After', String(seconds))
   const wait = seconds <= 60 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} minutes`
   return createError({
     status: 429,
