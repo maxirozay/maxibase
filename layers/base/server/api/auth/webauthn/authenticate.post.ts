@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { auth, credentials } from '#server/database/schema'
+import { authUsers, authCredentials } from '#server/database/schema'
 
 export default defineWebAuthnAuthenticateEventHandler({
   async storeChallenge(event, challenge, attemptId) {
@@ -27,7 +27,7 @@ export default defineWebAuthnAuthenticateEventHandler({
     }))
   },
   async getCredential(event, credentialId) {
-    const credential = await db.query.credentials.findFirst({
+    const credential = await db.query.authCredentials.findFirst({
       where: {
         id: credentialId,
       },
@@ -39,16 +39,16 @@ export default defineWebAuthnAuthenticateEventHandler({
   async onSuccess(event, { credential, authenticationInfo }) {
     const user = await db
       .select()
-      .from(auth)
-      .where(eq(auth.id, credential.userId as string))
+      .from(authUsers)
+      .where(eq(authUsers.id, credential.userId as string))
       .then((result) => result[0])
     requireUserVerification(authenticationInfo.userVerified, user)
 
     // the next assertion must report a higher counter, which exposes a cloned authenticator
     await db
-      .update(credentials)
+      .update(authCredentials)
       .set({ counter: authenticationInfo.newCounter })
-      .where(eq(credentials.id, credential.id))
+      .where(eq(authCredentials.id, credential.id))
 
     await setSession(event, user!)
   },
