@@ -12,10 +12,7 @@ export default defineEventHandler(async (event) => {
   const { email, otp, sameBrowser } = await readValidatedBody(event, bodySchema.parse)
   if (sameBrowser) await requireSameBrowser(event, email)
 
-  const existing = await getAuth(event, email, true).catch((error) => {
-    if (error.statusCode !== 404) throw error
-    return null
-  })
+  const existing = await findAuthUserByEmail(email, { withCredentials: true })
   if (existing) requireSecondFactor(existing)
 
   await verifyOTP(email, otp)
@@ -34,8 +31,8 @@ async function requireSameBrowser(event: H3Event, email: string) {
 
 async function signUp(event: H3Event, email: string) {
   const session = await getUserSession(event)
-  if (session?.user?.isAnonymous) return setAuth({ id: session.user.id, email })
-  if (useRuntimeConfig().autoSignup) return createAuth({ email }, event)
+  if (session?.user?.isAnonymous) return setAuthUserEmail(session.user.id, email)
+  if (useRuntimeConfig().autoSignup) return createAuthUser(event, { email })
   throw createError({ status: 404, message: 'User not found' })
 }
 
