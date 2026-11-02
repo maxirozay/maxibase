@@ -1,4 +1,4 @@
-import type { H3Event } from 'h3'
+import { defineEventHandler, getCookie } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
   const existingToken = getCookie(event, 'refresh_token')
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
 // token is. Revoking a token applies at once on this instance; other changes, such as deleting the
 // user or changing their role, apply within a minute (the getTokenUser cache)
 async function checkSession(
-  event: H3Event,
+  event: RequestEvent,
   session: Awaited<ReturnType<typeof getUserSession>>,
   token?: string,
 ) {

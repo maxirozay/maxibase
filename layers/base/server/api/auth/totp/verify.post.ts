@@ -1,6 +1,8 @@
+import { createError, defineEventHandler, readValidatedBody } from 'nuxt/server'
+import { useKV } from 'nitro/kv'
 import { z } from 'zod'
 import { verify } from 'otplib'
-import type { H3Event } from 'h3'
+import type { RequestEvent } from 'nuxt/server'
 import { verifyOTP } from '../otp/verify.post'
 
 const verifying = new Set<string>()
@@ -11,7 +13,7 @@ export async function checkTOTP(userId: string, secret: string, token: string) {
   }
   verifying.add(userId)
   try {
-    const storage = useStorage('auth')
+    const storage = useKV('auth')
     const key = `totp-step:${userId}`
     const lastStep = (await storage.getItem<number>(key)) ?? undefined
     const result = await verify({ secret, token, afterTimeStep: lastStep })
@@ -24,7 +26,7 @@ export async function checkTOTP(userId: string, secret: string, token: string) {
 }
 
 export async function verifyFirstFactor(
-  event: H3Event,
+  event: RequestEvent,
   email: string,
   { password, otp }: { password?: string; otp?: string },
 ) {
@@ -74,7 +76,7 @@ export default defineEventHandler(async (event) => {
   await enforceRateLimit(event, 'totp', { limit: 5, window: 900 }, user.id)
 
   if (await checkTOTP(user.id, user.totp, token)) {
-    if (otp) await useStorage('auth').removeItem(email)
+    if (otp) await useKV('auth').removeItem(email)
     await setSession(event, user)
   } else throw createError({ status: 400, message: 'Invalid TOTP.' })
 })
