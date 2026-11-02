@@ -9,6 +9,6 @@ export default defineEventHandler(async (event) => {
   await requireUserSession(event)
   requireBodySize(event, 64 * 1024)
   const { path, isPrivate } = await readValidatedBody(event, bodySchema.parse)
-  await deletePath(event, path, isPrivate)
+  await deletePath(event, path, { isPrivate })
   return { success: true }
 })

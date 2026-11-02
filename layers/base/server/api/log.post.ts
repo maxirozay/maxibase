@@ -19,5 +19,5 @@ export default defineEventHandler(async (event) => {
   requireBodySize(event, MAX_BODY_BYTES)
 
   const { summary, data, origin, type } = await readValidatedBody(event, bodySchema.parse)
-  await log(summary, data, origin ? `client ${origin}` : 'client', type, event)
+  await log(summary, { data, origin: origin ? `client ${origin}` : 'client', type, event })
 })

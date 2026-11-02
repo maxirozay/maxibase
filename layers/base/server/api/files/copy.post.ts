@@ -11,6 +11,6 @@ export default defineEventHandler(async (event) => {
   await requireUserSession(event)
   requireBodySize(event, 64 * 1024)
   const { src, dest, isPrivate, deleteSrc } = await readValidatedBody(event, bodySchema.parse)
-  await copyFiles(event, src, dest, isPrivate, deleteSrc)
+  await copyFiles(event, src, dest, { isPrivate, deleteSrc })
   return { success: true }
 })

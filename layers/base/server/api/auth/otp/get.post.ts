@@ -45,16 +45,15 @@ export default defineEventHandler(async (event) => {
   })
 
   try {
-    await sendEmailTemplate(
-      'otp',
+    await sendEmailTemplate('otp', {
+      to: email,
       locale,
-      {
+      params: {
         otp,
         validity: Math.round(useRuntimeConfig().otp.maxAge / 60),
         magicLink: getMagicLink(magicLinkPath, token, linkGoto),
       },
-      email,
-    )
+    })
   } catch (error) {
     await storage.removeItem(email)
     throw createError({
