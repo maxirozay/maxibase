@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm/sql/expressions/conditions'
 import { z } from 'zod'
-import { auth } from '#server/database/schema'
+import { authUsers } from '#server/database/schema'
 
 export default defineEventHandler(async (event) => {
   const {
@@ -17,11 +17,11 @@ export default defineEventHandler(async (event) => {
   )
   const { user } = await requireRecentAuth(event)
   await db
-    .update(auth)
+    .update(authUsers)
     .set({
       password: await hashPassword(password),
     })
-    .where(eq(auth.id, user.id))
+    .where(eq(authUsers.id, user.id))
 
   if (signOutOthers) await revokeOtherUserTokens(event, user.id)
 
