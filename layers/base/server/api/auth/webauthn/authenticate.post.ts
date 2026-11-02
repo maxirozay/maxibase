@@ -16,11 +16,11 @@ export default defineWebAuthnAuthenticateEventHandler({
   },
   async getOptions(event, body) {
     if (!body?.userName) return { userVerification: 'required' }
-    const user = await getAuth(event, body.userName).catch(() => null)
+    const user = await findAuthUserByEmail(body.userName)
     return { userVerification: passkeyUserVerification(user) }
   },
   async allowCredentials(event, userName) {
-    const user = await getAuth(event, userName, true).catch(() => null)
+    const user = await findAuthUserByEmail(userName, { withCredentials: true })
     return (user?.credentials ?? []).map(({ id, transports }) => ({
       id,
       transports: transports as any,

@@ -4,12 +4,11 @@ import type { OTP } from '../api/auth/otp/get.post'
 
 // The provider must have verified the email: it decides which account is signed in
 export async function signInWithSSO(event: H3Event, email: string) {
-  const user = await getAuth(event, email, true).catch((error) => {
-    if (error.statusCode === 404 && useRuntimeConfig().autoSignup) {
-      return createAuth({ email }, event)
-    }
-    throw error
-  })
+  let user = await findAuthUserByEmail(email, { withCredentials: true })
+  if (!user) {
+    if (!useRuntimeConfig().autoSignup) throw createError({ status: 404, message: 'User not found' })
+    user = await createAuthUser(event, { email })
+  }
 
   const factor = getSecondFactor(user)
   if (factor) return redirectToSecondFactor(event, user.email!, factor)
