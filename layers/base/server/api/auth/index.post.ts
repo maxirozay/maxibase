@@ -25,9 +25,9 @@ export default defineEventHandler(async (event) => {
 
   if (signOutOthers) await revokeOtherUserTokens(event, user.id)
 
-  await log('Password changed', undefined, undefined, 'security', event)
+  await log('Password changed', { type: 'security', event })
 
   if (user.email) {
-    await sendEmailTemplate('passwordChanged', locale, {}, user.email).catch(() => {})
+    await sendEmailTemplate('passwordChanged', { to: user.email, locale }).catch(() => {})
   }
 })
