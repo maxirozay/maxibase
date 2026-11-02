@@ -45,13 +45,12 @@ afterEach(() => {
 describe('admin sign-in', () => {
   it('emails the admin when they sign in from an IP not seen before', async () => {
     await setSession(event as any, admin)
-    expect(logSpy).toHaveBeenCalledWith('Admin signed in', undefined, undefined, 'security', event)
-    expect(sendEmailTemplate).toHaveBeenCalledWith(
-      'newSignIn',
-      'fr',
-      expect.objectContaining({ ip: '198.51.100.7', retentionDays: 90 }),
-      'admin@app.test',
-    )
+    expect(logSpy).toHaveBeenCalledWith('Admin signed in', { type: 'security', event })
+    expect(sendEmailTemplate).toHaveBeenCalledWith('newSignIn', {
+      to: 'admin@app.test',
+      locale: 'fr',
+      params: expect.objectContaining({ ip: '198.51.100.7', retentionDays: 90 }),
+    })
   })
 
   it('logs but does not email a sign-in from a known IP', async () => {
@@ -63,7 +62,7 @@ describe('admin sign-in', () => {
 
   it('leaves other users and session refreshes alone', async () => {
     await setSession(event as any, { ...admin, role: 'user' })
-    await setSession(event as any, admin, false)
+    await setSession(event as any, admin, { refresh: false })
     expect(select).not.toHaveBeenCalled()
     expect(logSpy).not.toHaveBeenCalled()
     expect(sendEmailTemplate).not.toHaveBeenCalled()
