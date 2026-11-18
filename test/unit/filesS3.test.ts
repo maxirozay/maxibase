@@ -130,7 +130,7 @@ describe('S3 content type', () => {
     await uploadStream(
       event,
       { stream: Readable.from([Buffer.from('x')]), filename: 'report.pdf' },
-      { path: 'u/123' },
+      { path: 'u/123', isPrivate: false },
     )
     expect(sent(PutObjectCommand).input.ContentType).toBe('application/pdf')
   })
@@ -143,7 +143,7 @@ describe('S3 content type', () => {
         filename: 'page.html',
         type: 'application/octet-stream',
       },
-      { path: 'u/123' },
+      { path: 'u/123', isPrivate: false },
     )
     expect(sent(PutObjectCommand).input.ContentType).toBe('application/octet-stream')
   })
