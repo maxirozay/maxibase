@@ -240,6 +240,12 @@ The URLs the layer returns are unchanged: private files keep `?isPrivate=true`, 
 An upload is public only with `isPrivate=false`. In v1, the single-request upload also made a file
 public for any other value than `true`.
 
+## Direct uploads to S3
+
+With S3 configured, `uploadFiles` uploads straight from the browser to the bucket with presigned
+URLs. The bucket needs CORS rules allowing your site, see the README. To keep uploading through
+your server, set `NUXT_PUBLIC_FILES_PRESIGN=false`.
+
 ## Other changes
 
 - Changing a password writes a `security` log and emails the user the new `passwordChanged`

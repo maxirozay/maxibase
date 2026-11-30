@@ -15,7 +15,7 @@ export async function uploadFiles(
   onProgress?.(1)
   const presigned =
     useRuntimeConfig().public.files.presign &&
-    (await uploadPresigned(files, totalSize, path, isPrivate, onProgress, maxAge))
+    (await uploadPresigned(files, { path, isPrivate, maxAge, onProgress }))
   if (presigned) {
     onProgress?.(100)
     return presigned
@@ -66,11 +66,7 @@ type PresignedUpload = { uploadUrl: string; headers: Record<string, string>; url
 
 async function uploadPresigned(
   files: File[],
-  totalSize: number,
-  path: string,
-  isPrivate: boolean,
-  onProgress?: (progress: number) => void,
-  maxAge?: number,
+  { path, isPrivate, maxAge, onProgress }: UploadOptions,
 ) {
   const uploads = await $fetch<PresignedUpload[] | null>('/api/files/presign', {
     method: 'POST',
@@ -83,13 +79,14 @@ async function uploadPresigned(
   })
   if (!uploads) return null
 
+  const totalSize = files.reduce((sum, f) => sum + f.size, 0) || 1
   const loaded = files.map(() => 0)
   await Promise.all(
     uploads.map((upload, i) =>
       putFile(files[i]!, upload, (bytes) => {
         loaded[i] = bytes
         const sum = loaded.reduce((a, b) => a + b, 0)
-        onProgress?.(Math.round((sum / (totalSize || 1)) * 100))
+        onProgress?.(Math.round((sum / totalSize) * 100))
       }),
     ),
   )
