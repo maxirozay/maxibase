@@ -1,3 +1,4 @@
+import { defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
 import { z } from 'zod'
 
 const bodySchema = z.object({
@@ -16,7 +17,7 @@ const bodySchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-  const { files, path, isPrivate, maxAge } = await readValidatedBody(event, bodySchema.parse)
+  const { files, ...options } = await readValidatedBody(event, bodySchema.parse)
   if (!useRuntimeConfig().public.files.presign || !useS3()) return null
-  return Promise.all(files.map((file) => getPresignedUpload(event, file, path, isPrivate, maxAge)))
+  return Promise.all(files.map((file) => getPresignedUpload(event, file, options)))
 })

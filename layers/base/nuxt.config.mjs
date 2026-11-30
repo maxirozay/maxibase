@@ -33,7 +33,7 @@ export default {
         url: '/files',
         chunkSize: 5, // in MB
         maxSize: 100, // in MB
-        presign: false,
+        presign: true,
       },
     },
     session: {
