@@ -63,6 +63,16 @@ Create a folder for your project where you will deploy the website and add your 
 
 Setup nginx serve your app and your public files folder or s3 public url.
 
+#### Direct uploads to S3
+
+Set `NUXT_PUBLIC_FILES_PRESIGN=true` to let browsers upload straight to S3 with presigned URLs, so files skip your server.
+The bucket needs CORS rules allowing your site, for example:
+
+```bash
+aws s3api put-bucket-cors --bucket my-bucket --endpoint-url https://s3.gva2.infomaniak.cloud --region gva2 \
+  --cors-configuration '{"CORSRules":[{"AllowedOrigins":["https://mysite.com"],"AllowedMethods":["PUT","GET","HEAD"],"AllowedHeaders":["content-type","cache-control","x-amz-acl"],"MaxAgeSeconds":3000}]}'
+```
+
 #### Serve s3 folder
 
 ```

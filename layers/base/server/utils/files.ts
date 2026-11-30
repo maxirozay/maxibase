@@ -123,6 +123,46 @@ export async function uploadStream(
   return getFileURL(path, isPrivate)
 }
 
+export async function getPresignedUpload(
+  event: H3Event,
+  file: { name: string; type?: string; size: number },
+  path = 'files',
+  isPrivate = true,
+  maxAge?: number,
+) {
+  const config = useRuntimeConfig()
+  if (file.size > Number(config.public.files.maxSize) * MB) throw fileTooLarge()
+
+  await checkFileAccess(event, path)
+  path = getUploadPath(path, isPrivate, file.name)
+  const key = getS3Key(path)
+
+  const headers: Record<string, string> = {
+    'Content-Type': getContentType(path, file.type),
+    'Cache-Control': getCacheControl(isPrivate, maxAge),
+  }
+  if (!isPrivate) headers['x-amz-acl'] = 'public-read'
+
+  const command = new PutObjectCommand({
+    Bucket: isPrivate ? config.s3.privateBucket : config.s3.publicBucket,
+    Key: key,
+    ContentType: headers['Content-Type'],
+    CacheControl: headers['Cache-Control'],
+    ContentLength: file.size,
+    ACL: isPrivate ? undefined : 'public-read',
+  })
+  // The SDK would sign a CRC32 of an empty body, which the browser upload can't match
+  removeChecksums(command)
+  // Signing these headers makes S3 reject a body or metadata other than what was checked here
+  const uploadUrl = await getSignedUrl(useS3()!, command, {
+    expiresIn: 3600,
+    signableHeaders: new Set(['content-type', 'cache-control', 'content-length', 'x-amz-acl']),
+    unhoistableHeaders: new Set(['x-amz-acl']),
+  })
+
+  return { uploadUrl, headers, url: isPrivate ? getFileURL(key) : getS3URL(key) }
+}
+
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function isUUID(value: string) {
@@ -794,19 +834,9 @@ export async function deleteFromS3(path: string, isPrivate = true) {
     if (keys.length) {
       const command = new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys } })
       // Infomaniak (OpenStack Swift) requires Content-MD5 instead of the SDK's default CRC32
-      command.middlewareStack.addRelativeTo(
-        (next: any) => async (args: any) => {
-          const headers = args.request.headers
-          for (const name of Object.keys(headers)) {
-            if (name.startsWith('x-amz-checksum-') || name === 'x-amz-sdk-checksum-algorithm') {
-              delete headers[name]
-            }
-          }
-          headers['content-md5'] = createHash('md5').update(args.request.body).digest('base64')
-          return next(args)
-        },
-        { relation: 'after', toMiddleware: 'flexibleChecksumsMiddleware' },
-      )
+      removeChecksums(command, (headers, body) => {
+        headers['content-md5'] = createHash('md5').update(body).digest('base64')
+      })
       const result = await client.send(command)
       if (result.Errors?.length) {
         throw createError({
@@ -874,6 +904,25 @@ export async function copyFromS3(src: string, dest: string, isPrivate = true, de
       }),
     )
   }
+}
+
+function removeChecksums(
+  command: { middlewareStack: any },
+  edit?: (headers: Record<string, string>, body: any) => void,
+) {
+  command.middlewareStack.addRelativeTo(
+    (next: any) => async (args: any) => {
+      const headers = args.request.headers
+      for (const name of Object.keys(headers)) {
+        if (name.startsWith('x-amz-checksum-') || name === 'x-amz-sdk-checksum-algorithm') {
+          delete headers[name]
+        }
+      }
+      edit?.(headers, args.request.body)
+      return next(args)
+    },
+    { relation: 'after', toMiddleware: 'flexibleChecksumsMiddleware' },
+  )
 }
 
 export function getS3Key(path: string) {

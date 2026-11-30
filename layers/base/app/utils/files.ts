@@ -8,6 +8,14 @@ export async function uploadFiles(
   let totalSize = files.reduce((sum, f) => sum + f.size, 0)
 
   onProgress?.(1)
+  const presigned =
+    useRuntimeConfig().public.files.presign &&
+    (await uploadPresigned(files, totalSize, path, isPrivate, onProgress, maxAge))
+  if (presigned) {
+    onProgress?.(100)
+    return presigned
+  }
+
   let urls: string[] = []
   if (totalSize <= getChunkSize()) {
     const formData = new FormData()
@@ -42,6 +50,60 @@ export async function uploadFiles(
   }
   onProgress?.(100)
   return urls
+}
+
+type PresignedUpload = { uploadUrl: string; headers: Record<string, string>; url: string }
+
+async function uploadPresigned(
+  files: File[],
+  totalSize: number,
+  path: string,
+  isPrivate: boolean,
+  onProgress?: (progress: number) => void,
+  maxAge?: number,
+) {
+  const uploads = await $fetch<PresignedUpload[] | null>('/api/files/presign', {
+    method: 'POST',
+    body: {
+      files: files.map(({ name, type, size }) => ({ name, type, size })),
+      path,
+      isPrivate,
+      maxAge,
+    },
+  })
+  if (!uploads) return null
+
+  const loaded = files.map(() => 0)
+  await Promise.all(
+    uploads.map((upload, i) =>
+      putFile(files[i]!, upload, (bytes) => {
+        loaded[i] = bytes
+        const sum = loaded.reduce((a, b) => a + b, 0)
+        onProgress?.(Math.round((sum / (totalSize || 1)) * 100))
+      }),
+    ),
+  )
+  return uploads.map((upload) => upload.url)
+}
+
+// XHR because fetch can't report upload progress
+function putFile(
+  file: File,
+  { uploadUrl, headers }: PresignedUpload,
+  onLoaded: (bytes: number) => void,
+) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', uploadUrl)
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value)
+    xhr.upload.onprogress = (event) => onLoaded(event.loaded)
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300
+        ? resolve()
+        : reject(new Error(`Upload of ${file.name} failed (${xhr.status})`))
+    xhr.onerror = () => reject(new Error(`Upload of ${file.name} failed`))
+    xhr.send(file)
+  })
 }
 
 async function postFiles(body: FormData): Promise<string[]> {
