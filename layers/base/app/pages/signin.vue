@@ -23,10 +23,9 @@ const config = useRuntimeConfig()
 const route = useRoute()
 const appStore = useAppStore()
 const { fetch: fetchUserSession } = useUserSession()
-const isLoading = ref(false)
 
 async function signInAnonymously() {
-  isLoading.value = true
+  appStore.setLoading(true)
   try {
     await $fetch('/api/auth/anonymous', {
       method: 'POST',
@@ -36,7 +35,7 @@ async function signInAnonymously() {
   } catch (e: any) {
     appStore.notify(e.data?.message || e.message, 'error')
   } finally {
-    isLoading.value = false
+    appStore.setLoading(false)
   }
 }
 </script>
@@ -85,7 +84,7 @@ async function signInAnonymously() {
         <button
           v-if="config.public.anonymousSignup"
           type="button"
-          :class="['w', isLoading ? 'spin' : '']"
+          class="w"
           style="
             background: none;
             border: none;
@@ -93,7 +92,7 @@ async function signInAnonymously() {
             font-weight: normal;
             font-size: 14px;
           "
-          :disabled="isLoading"
+          :disabled="appStore.isLoading"
           @click="signInAnonymously"
         >
           {{ $t('continueAsGuest') }}
