@@ -145,9 +145,7 @@ export async function uploadStream(
 export async function getPresignedUpload(
   event: RequestEvent,
   file: { name: string; type?: string; size: number },
-  path = 'files',
-  isPrivate = true,
-  maxAge?: number,
+  { path = 'files', isPrivate = true, maxAge }: UploadOptions = {},
 ) {
   const config = useRuntimeConfig()
   if (file.size > Number(config.public.files.maxSize) * MB) throw fileTooLarge()
