@@ -61,7 +61,10 @@ async function checkOTP(email: string, otp: string, consume: boolean) {
   if (!record) {
     throw createError({ status: 400, message: 'Request a new OTP.' })
   }
-  if (Date.now() > record.sentAt! + 5 * 60 * 1000 || record.attempts >= MAX_OTP_ATTEMPTS) {
+  if (
+    Date.now() > record.sentAt + useRuntimeConfig().otp.maxAge * 1000 ||
+    record.attempts >= MAX_OTP_ATTEMPTS
+  ) {
     await storage.removeItem(email)
     throw createError({ status: 400, message: 'Request a new OTP.' })
   }

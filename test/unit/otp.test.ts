@@ -87,11 +87,24 @@ describe('verifyOTP', () => {
     await expect(verifyOTP(email, 'b'.repeat(32))).rejects.toMatchObject({ statusCode: 400 })
   })
 
-  it('expires after five minutes', async () => {
+  it('stays valid until otp.maxAge', async () => {
     seed()
-    vi.advanceTimersByTime(5 * 60 * 1000 + 1)
+    vi.advanceTimersByTime(15 * 60 * 1000)
+    await expect(verifyOTP(email, '123456')).resolves.toBeUndefined()
+  })
+
+  it('expires after otp.maxAge', async () => {
+    seed()
+    vi.advanceTimersByTime(15 * 60 * 1000 + 1)
     await expect(verifyOTP(email, '123456')).rejects.toMatchObject({ statusCode: 400 })
     expect(storage.get(`auth:${email}`)).toBeUndefined()
+  })
+
+  it('uses the configured otp.maxAge', async () => {
+    setConfig({ otp: { maxAge: 60 } })
+    seed()
+    vi.advanceTimersByTime(60 * 1000 + 1)
+    await expect(verifyOTP(email, '123456')).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('counts a failed guess', async () => {

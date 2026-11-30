@@ -50,6 +50,7 @@ export default defineEventHandler(async (event) => {
       locale,
       {
         otp,
+        validity: Math.round(useRuntimeConfig().otp.maxAge / 60),
         magicLink: `${baseUrl}${magicLinkPath}?email=${encodeURIComponent(email)}&token=${token}${linkGoto ? `&goto=${encodeURIComponent(linkGoto)}` : ''}`,
       },
       email,
