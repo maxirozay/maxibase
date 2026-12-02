@@ -1,4 +1,11 @@
 {
   "continueAsGuest": "Continuer en tant qu'invité",
-  "signinWith": "Se connecter avec"
+  "continueWith": "Continuer avec",
+  "title": "Se connecter à {name}",
+  "legal": {
+    "accept": "En continuant, vous acceptez",
+    "and": "et",
+    "terms": "les conditions d'utilisation",
+    "privacy": "la politique de confidentialité"
+  }
 }

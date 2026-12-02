@@ -1,10 +1,10 @@
 <script setup lang="ts">
 const { $t } = useI18n()
+const config = useRuntimeConfig()
+const pageTitle = computed(() => $t('title', { name: config.public.name }) as string)
 useSeoMeta({
-  title: $t('authCheck.signin') as string,
-  ogTitle: $t('authCheck.signin') as string,
-  description: $t('authCheck.signin') as string,
-  ogDescription: $t('authCheck.signin') as string,
+  title: pageTitle,
+  ogTitle: pageTitle,
 })
 
 definePageMeta({
@@ -19,7 +19,6 @@ definePageMeta({
     },
   ],
 })
-const config = useRuntimeConfig()
 const route = useRoute()
 const appStore = useAppStore()
 const { fetch: fetchUserSession } = useUserSession()
@@ -63,7 +62,7 @@ async function signInAnonymously() {
   </div>
   <AuthCheck @authenticated="navigateTo(safePath(route.query.goto), { replace: true })">
     <template #header>
-      <h1 class="text-center">{{ $t('authCheck.signin') }}</h1>
+      <h1 class="text-center">{{ pageTitle }}</h1>
     </template>
     <template #footer>
       <div
@@ -79,7 +78,7 @@ async function signInAnonymously() {
             src="/images/auth/microsoft.svg"
             alt=""
           />
-          {{ $t('signinWith') }} Microsoft
+          {{ $t('continueWith') }} Microsoft
         </a>
         <button
           v-if="config.public.anonymousSignup"
@@ -98,6 +97,30 @@ async function signInAnonymously() {
           {{ $t('continueAsGuest') }}
         </button>
       </div>
+      <p
+        v-if="config.public.legal.termsUrl || config.public.legal.privacyUrl"
+        class="text-center muted-text mt2 mb0"
+        style="font-size: 12px"
+      >
+        {{ $t('legal.accept') }}
+        <a
+          v-if="config.public.legal.termsUrl"
+          :href="config.public.legal.termsUrl"
+          target="_blank"
+          rel="noopener"
+          >{{ $t('legal.terms') }}</a
+        >
+        <template v-if="config.public.legal.termsUrl && config.public.legal.privacyUrl">
+          {{ ` ${$t('legal.and')} ` }}
+        </template>
+        <a
+          v-if="config.public.legal.privacyUrl"
+          :href="config.public.legal.privacyUrl"
+          target="_blank"
+          rel="noopener"
+          >{{ $t('legal.privacy') }}</a
+        >.
+      </p>
     </template>
   </AuthCheck>
 </template>

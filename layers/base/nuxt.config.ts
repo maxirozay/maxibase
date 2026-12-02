@@ -11,6 +11,10 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       anonymousSignup: false,
+      legal: {
+        termsUrl: '',
+        privacyUrl: '',
+      },
       password: {
         min: 16,
         max: 64,

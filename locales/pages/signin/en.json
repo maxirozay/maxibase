@@ -1,4 +1,11 @@
 {
-  "continueAsGuest": "Continue as Guest",
-  "signinWith": "Sign in with"
+  "continueAsGuest": "Continue as guest",
+  "continueWith": "Continue with",
+  "title": "Sign in to {name}",
+  "legal": {
+    "accept": "By continuing, you accept",
+    "and": "and",
+    "terms": "the Terms of Service",
+    "privacy": "the Privacy Policy"
+  }
 }
