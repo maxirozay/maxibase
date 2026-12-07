@@ -30,7 +30,7 @@ export function setConfig(overrides: AnyRecord = {}) {
 
 export const storage = new Map<string, any>()
 
-export const session: { id?: string; user?: AnyRecord } = {}
+export const session: { user?: AnyRecord } = {}
 
 export const logSpy = vi.fn(async () => {})
 
@@ -38,7 +38,6 @@ export function resetTestState() {
   config = defaultConfig()
   storage.clear()
   delete session.user
-  delete session.id
   logSpy.mockClear()
 }
 

@@ -32,6 +32,8 @@ async function refreshSession() {
   email.value = ''
 }
 
+const OTP_EMAIL_KEY = 'otpEmail'
+
 async function requestOtp() {
   if (!email.value) return
   isLoading.value = true
@@ -46,6 +48,7 @@ async function requestOtp() {
       },
     })
     otpRequested.value = true
+    localStorage.setItem(OTP_EMAIL_KEY, email.value)
   } catch (e: any) {
     handleError(e)
   } finally {
@@ -53,17 +56,16 @@ async function requestOtp() {
   }
 }
 
-async function signInWithOtp(sameBrowser = false) {
+async function signInWithOtp() {
   isLoading.value = true
   try {
     await $fetch('/api/auth/otp/verify', {
       method: 'POST',
-      body: { email: email.value, otp: password.value, sameBrowser },
+      body: { email: email.value, otp: password.value },
     })
     await refreshSession()
   } catch (e: any) {
-    // opened in another browser or by an email scanner: wait for the sign in click
-    if (!(sameBrowser && e.status === 409)) handleError(e)
+    handleError(e)
   } finally {
     otpRequested.value = false
     isLoading.value = false
@@ -190,7 +192,7 @@ async function getSignInOptions(email: string) {
     })
     if (route.query.token) {
       password.value = route.query.token as string
-      if (!options.value.hasTOTP) await signInWithOtp(true)
+      if (!options.value.hasTOTP) await signInWithOtp()
     } else if (options.value.hasPasskey) {
       await signInWithPasskey(email)
     } else if (!options.value.hasPassword) {
@@ -216,8 +218,10 @@ async function pasteTo(field: keyof typeof pasteFields) {
 }
 
 onMounted(async () => {
-  email.value = user.value?.email || (route.query.email as string) || ''
+  email.value =
+    user.value?.email || (route.query.token && localStorage.getItem(OTP_EMAIL_KEY)) || ''
   if (email.value) {
+    if (route.query.token) localStorage.removeItem(OTP_EMAIL_KEY)
     await getSignInOptions(email.value)
   } else if (await isAutofillSupported()) {
     signInWithPasskey(undefined, true)
