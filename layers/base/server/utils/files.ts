@@ -38,7 +38,6 @@ import { createReadStream, createWriteStream } from 'fs'
 import { pipeline } from 'stream/promises'
 import { Readable } from 'stream'
 import type { RequestEvent } from 'nuxt/server'
-import { createHash } from 'crypto'
 import mime from 'mime'
 
 const MB = 1024 * 1024
@@ -860,12 +859,9 @@ export async function deleteFromS3(path: string, { isPrivate = true }: FileOptio
       .map((item) => ({ Key: item.Key! }))
 
     if (keys.length) {
-      const command = new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys } })
-      // Infomaniak (OpenStack Swift) requires Content-MD5 instead of the SDK's default CRC32
-      removeChecksums(command, (headers, body) => {
-        headers['content-md5'] = createHash('md5').update(body).digest('base64')
-      })
-      const result = await client.send(command)
+      const result = await client.send(
+        new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys } }),
+      )
       if (result.Errors?.length) {
         throw createError({
           status: 502,
@@ -935,25 +931,6 @@ export async function copyFromS3(
       }),
     )
   }
-}
-
-function removeChecksums(
-  command: { middlewareStack: any },
-  edit?: (headers: Record<string, string>, body: any) => void,
-) {
-  command.middlewareStack.addRelativeTo(
-    (next: any) => async (args: any) => {
-      const headers = args.request.headers
-      for (const name of Object.keys(headers)) {
-        if (name.startsWith('x-amz-checksum-') || name === 'x-amz-sdk-checksum-algorithm') {
-          delete headers[name]
-        }
-      }
-      edit?.(headers, args.request.body)
-      return next(args)
-    },
-    { relation: 'after', toMiddleware: 'flexibleChecksumsMiddleware' },
-  )
 }
 
 export function getS3Key(path: string) {
