@@ -141,7 +141,6 @@ export async function getPresignedUpload(
     'Content-Type': getContentType(path, file.type),
     'Cache-Control': getCacheControl(isPrivate, maxAge),
   }
-  if (!isPrivate) headers['x-amz-acl'] = 'public-read'
 
   const command = new PutObjectCommand({
     Bucket: isPrivate ? config.s3.privateBucket : config.s3.publicBucket,
@@ -149,15 +148,10 @@ export async function getPresignedUpload(
     ContentType: headers['Content-Type'],
     CacheControl: headers['Cache-Control'],
     ContentLength: file.size,
-    ACL: isPrivate ? undefined : 'public-read',
   })
-  // The SDK would sign a CRC32 of an empty body, which the browser upload can't match
-  removeChecksums(command)
-  // Signing these headers makes S3 reject a body or metadata other than what was checked here
   const uploadUrl = await getSignedUrl(useS3()!, command, {
     expiresIn: 3600,
-    signableHeaders: new Set(['content-type', 'cache-control', 'content-length', 'x-amz-acl']),
-    unhoistableHeaders: new Set(['x-amz-acl']),
+    signableHeaders: new Set(['content-type', 'cache-control', 'content-length']),
   })
 
   return { uploadUrl, headers, url: isPrivate ? getFileURL(key) : getS3URL(key) }
@@ -630,6 +624,7 @@ export const useS3 = () => {
         secretAccessKey: config.s3.secretAccessKey,
       },
       forcePathStyle: true,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
     })
   }
   return s3Client
@@ -670,7 +665,6 @@ export async function uploadToS3(
       Body: body,
       ContentType: contentType,
       CacheControl: cache,
-      ACL: isPrivate ? undefined : 'public-read',
     }),
   )
 
@@ -757,7 +751,6 @@ export async function initMultipartUploadToS3(
     Key: key,
     ContentType: contentType,
     CacheControl: cache || getCacheControl(isPrivate),
-    ACL: isPrivate ? undefined : 'public-read',
   })
 
   const { UploadId } = await client.send(command)
@@ -893,7 +886,6 @@ export async function copyFromS3(src: string, dest: string, isPrivate = true, de
       Bucket: bucket,
       Key: dest,
       CopySource: copySource,
-      ACL: isPrivate ? undefined : 'public-read',
     }),
   )
   if (deleteSrc) {

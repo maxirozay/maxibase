@@ -174,13 +174,9 @@ describe('S3 private file URLs', () => {
 })
 
 describe('S3 copy', () => {
-  it('keeps a public file public', async () => {
-    await copyFile(event, 'u/123/a.png', 'u/123/b.png', false)
-    expect(sent(CopyObjectCommand).input.ACL).toBe('public-read')
-  })
-
-  it('sets no ACL on a private file', async () => {
-    await copyFile(event, 'u/123/a.png', 'u/123/b.png', true)
+  // Public reads come from the bucket policy; buckets with ACLs disabled reject any ACL
+  it.each([false, true])('sets no ACL (private: %s)', async (isPrivate) => {
+    await copyFile(event, 'u/123/a.png', 'u/123/b.png', isPrivate)
     expect(sent(CopyObjectCommand).input.ACL).toBeUndefined()
   })
 })
