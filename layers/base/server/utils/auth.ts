@@ -1,10 +1,10 @@
-import { auth, refreshTokens } from '#server/database/schema'
+import { auth, logs, refreshTokens } from '#server/database/schema'
 import { and, eq, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { createHash, randomBytes } from 'crypto'
 import type { H3Event } from 'h3'
 
 type AuthUser = typeof auth.$inferSelect
-type SessionUser = Pick<AuthUser, 'id'> & Partial<Pick<AuthUser, 'email' | 'role'>>
+type SessionUser = Pick<AuthUser, 'id'> & Partial<Pick<AuthUser, 'email' | 'role' | 'locale'>>
 
 export async function mfaSetupFlag(user: SessionUser) {
   const config = useRuntimeConfig()
@@ -125,7 +125,7 @@ export async function setSession(event: H3Event, user: SessionUser, refresh = tr
 
   // replace, not set: setUserSession merges with defu, so an absent
   // requiresMfaSetup would never clear a previously flagged session
-  return replaceUserSession(event, {
+  const session = await replaceUserSession(event, {
     user: {
       id: user.id,
       email: user.email?.trim().toLowerCase() ?? undefined,
@@ -136,6 +136,31 @@ export async function setSession(event: H3Event, user: SessionUser, refresh = tr
     authenticatedAt,
     expiresAt: sessionMaxAge ? Date.now() + sessionMaxAge * 1000 : undefined,
   })
+
+  if (refresh && user.role === 'admin') await logAdminSignIn(event, user)
+  return session
+}
+
+async function logAdminSignIn(event: H3Event, user: SessionUser) {
+  const ip = getClientIP(event)
+  const [known] = await db
+    .select({ id: logs.id })
+    .from(logs)
+    .where(
+      and(eq(logs.userId, user.id), eq(logs.summary, 'Admin signed in'), eq(logs.ipAddress, ip)),
+    )
+    .limit(1)
+  await log('Admin signed in', undefined, undefined, 'security', event)
+
+  if (known || !user.email) return
+  const userAgent = getRequestHeader(event, 'user-agent') ?? '-'
+  const { retentionDays } = useRuntimeConfig().logs
+  sendEmailTemplate(
+    'newSignIn',
+    user.locale ?? 'en',
+    { ip, userAgent, retentionDays },
+    user.email,
+  ).catch((error) => console.error('New sign-in email not sent', error))
 }
 
 export async function requireRecentAuth(event: H3Event) {
