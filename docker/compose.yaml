@@ -4,9 +4,13 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    read_only: true
+    tmpfs:
+      - /tmp
     volumes:
       - ./volumes/files/public:/app/${NUXT_FILES_PUBLIC_FOLDER:-files/public}
       - ./volumes/files/private:/app/${NUXT_FILES_PRIVATE_FOLDER:-files/private}
+      - ./volumes/files/temp:/app/files/temp # chunked uploads, when not on S3
       - ./volumes/backups:/app/backups
     ports:
       - ${SERVER_HOST:-0.0.0.0}:${SERVER_PORT:-3000}:3000
