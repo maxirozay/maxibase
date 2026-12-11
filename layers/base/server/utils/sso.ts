@@ -1,0 +1,39 @@
+import { randomBytes } from 'crypto'
+import type { H3Event } from 'h3'
+import type { OTP } from '../api/auth/otp/get.post'
+
+// The provider must have verified the email: it decides which account is signed in
+export async function signInWithSSO(event: H3Event, email: string) {
+  const user = await getAuth(event, email, true).catch((error) => {
+    if (error.statusCode === 404 && useRuntimeConfig().autoSignup) {
+      return createAuth({ email }, event)
+    }
+    throw error
+  })
+
+  const factor = getSecondFactor(user)
+  if (factor) return redirectToSecondFactor(event, user.email!, factor)
+
+  await setSession(event, user)
+  return sendRedirect(event, '/')
+}
+
+async function redirectToSecondFactor(event: H3Event, email: string, factor: 'TOTP' | 'Passkey') {
+  // Not in the URL, so a crafted link cannot sign someone in to another account
+  setCookie(event, 'sso_email', email, {
+    secure: true,
+    sameSite: 'lax',
+    maxAge: 60,
+    path: '/',
+  })
+  // A passkey signs in on its own, only the TOTP needs proof of this first factor
+  if (factor === 'Passkey') return sendRedirect(event, '/signin')
+
+  const token = randomBytes(32).toString('base64url')
+  await useStorage('auth').setItem<OTP>(email, {
+    token: await hashPassword(token),
+    attempts: 0,
+    sentAt: Date.now(),
+  })
+  return sendRedirect(event, `/signin?token=${token}`)
+}

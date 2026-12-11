@@ -11,16 +11,7 @@ async function onSuccess(event: H3Event, { tokens }: { tokens: any }) {
     })
   }
 
-  const auth = await getAuth(event, claims.email).catch((error) => {
-    const config = useRuntimeConfig()
-
-    if (error.statusCode === 404 && config.autoSignup) {
-      return createAuth({ email: claims.email }, event)
-    }
-    throw error
-  })
-  await setSession(event, auth)
-  return sendRedirect(event, '/')
+  return signInWithSSO(event, claims.email)
 }
 
 const signIn = defineOAuthMicrosoftEventHandler({ config: { scope }, onSuccess })

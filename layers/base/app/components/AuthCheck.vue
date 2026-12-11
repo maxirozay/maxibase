@@ -33,6 +33,7 @@ async function refreshSession() {
 }
 
 const OTP_EMAIL_KEY = 'otpEmail'
+const ssoEmail = useCookie('sso_email') // set when an SSO sign-in needs a second factor
 
 async function requestOtp() {
   if (!email.value) return
@@ -219,7 +220,11 @@ async function pasteTo(field: keyof typeof pasteFields) {
 
 onMounted(async () => {
   email.value =
-    user.value?.email || (route.query.token && localStorage.getItem(OTP_EMAIL_KEY)) || ''
+    user.value?.email ||
+    ssoEmail.value ||
+    (route.query.token && localStorage.getItem(OTP_EMAIL_KEY)) ||
+    ''
+  ssoEmail.value = null
   if (email.value) {
     if (route.query.token) localStorage.removeItem(OTP_EMAIL_KEY)
     await getSignInOptions(email.value)

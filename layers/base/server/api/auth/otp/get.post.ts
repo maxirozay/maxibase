@@ -9,8 +9,8 @@ const bodySchema = z.object({
 })
 
 export interface OTP {
-  otp: string
-  token?: string // magic link only, absent on flows that issue no link
+  otp?: string // absent after an SSO sign-in, which only issues a token
+  token?: string // absent on flows that issue no link
   attempts: number
   sentAt: number
 }

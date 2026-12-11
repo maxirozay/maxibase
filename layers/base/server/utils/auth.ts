@@ -17,17 +17,19 @@ export async function mfaSetupFlag(user: SessionUser) {
   return { requiresMfaSetup: !row?.totp && !row?.credentials.length }
 }
 
-export function requireSecondFactor(user: Pick<AuthUser, 'totp'> & { credentials?: unknown[] }) {
-  if (user.totp) {
+type SecondFactorUser = Pick<AuthUser, 'totp'> & { credentials?: unknown[] }
+
+export function getSecondFactor(user: SecondFactorUser) {
+  if (user.totp) return 'TOTP'
+  if (useRuntimeConfig().forceMfa && user.credentials?.length) return 'Passkey'
+}
+
+export function requireSecondFactor(user: SecondFactorUser) {
+  const factor = getSecondFactor(user)
+  if (factor) {
     throw createError({
       status: 401,
-      message: 'TOTP required',
-    })
-  }
-  if (useRuntimeConfig().forceMfa && user.credentials?.length) {
-    throw createError({
-      status: 401,
-      message: 'Passkey required',
+      message: `${factor} required`,
     })
   }
 }
