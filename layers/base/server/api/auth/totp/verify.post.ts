@@ -20,11 +20,17 @@ export async function verifyFirstFactor(
     throw error
   })
 
-  if (otp) await verifyOTP(email, otp, false)
-  else if (!user?.password) {
+  if (otp) {
+    await verifyOTP(event, email, otp, false)
+    return user
+  }
+
+  await enforceAccountLimit(event, 'password', email)
+  if (!user?.password) {
     await hashPassword(password!)
     throw createError({ status: 400, message: 'Invalid password.' })
-  } else if (!(await verifyPassword(user.password, password!))) {
+  }
+  if (!(await verifyPassword(user.password, password!))) {
     throw createError({ status: 400, message: 'Invalid password.' })
   }
 

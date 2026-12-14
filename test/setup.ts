@@ -92,4 +92,6 @@ Object.assign(globalThis, {
   getRequestHeader: vi.fn(),
   readFormData: vi.fn(async () => new FormData()),
   sendRedirect: vi.fn(),
+  // Real per-account limits would carry over between tests; rateLimit.test covers them
+  enforceAccountLimit: vi.fn(async () => {}),
 })

@@ -53,50 +53,54 @@ describe('otpSchema', () => {
 
 describe('verifyOTP', () => {
   it('rejects when no code was requested', async () => {
-    await expect(verifyOTP(email, '123456')).rejects.toMatchObject({ statusCode: 400 })
+    await expect(verifyOTP({} as any, email, '123456')).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('accepts the code and consumes it', async () => {
     seed()
-    await expect(verifyOTP(email, '123456')).resolves.toBeUndefined()
+    await expect(verifyOTP({} as any, email, '123456')).resolves.toBeUndefined()
     expect(storage.get(`auth:${email}`)).toBeUndefined()
   })
 
   it('cannot replay a consumed code', async () => {
     seed()
-    await verifyOTP(email, '123456')
-    await expect(verifyOTP(email, '123456')).rejects.toMatchObject({ statusCode: 400 })
+    await verifyOTP({} as any, email, '123456')
+    await expect(verifyOTP({} as any, email, '123456')).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('keeps an unconsumed code but still counts the attempt', async () => {
     seed()
-    for (let i = 0; i < 3; i++) await verifyOTP(email, '123456', false)
-    await expect(verifyOTP(email, '123456', false)).rejects.toMatchObject({ statusCode: 400 })
+    for (let i = 0; i < 3; i++) await verifyOTP({} as any, email, '123456', false)
+    await expect(verifyOTP({} as any, email, '123456', false)).rejects.toMatchObject({
+      statusCode: 400,
+    })
     expect(storage.get(`auth:${email}`)).toBeUndefined()
   })
 
   it('accepts the magic-link token on the same record', async () => {
     seed()
-    await expect(verifyOTP(email, 'a'.repeat(32))).resolves.toBeUndefined()
+    await expect(verifyOTP({} as any, email, 'a'.repeat(32))).resolves.toBeUndefined()
     expect(storage.get(`auth:${email}`)).toBeUndefined()
   })
 
   it('does not accept the OTP where a token is expected, or the reverse', async () => {
     seed({ token: undefined })
     // Long input reads the token slot, which is empty here.
-    await expect(verifyOTP(email, 'b'.repeat(32))).rejects.toMatchObject({ statusCode: 400 })
+    await expect(verifyOTP({} as any, email, 'b'.repeat(32))).rejects.toMatchObject({
+      statusCode: 400,
+    })
   })
 
   it('stays valid until otp.maxAge', async () => {
     seed()
     vi.advanceTimersByTime(15 * 60 * 1000)
-    await expect(verifyOTP(email, '123456')).resolves.toBeUndefined()
+    await expect(verifyOTP({} as any, email, '123456')).resolves.toBeUndefined()
   })
 
   it('expires after otp.maxAge', async () => {
     seed()
     vi.advanceTimersByTime(15 * 60 * 1000 + 1)
-    await expect(verifyOTP(email, '123456')).rejects.toMatchObject({ statusCode: 400 })
+    await expect(verifyOTP({} as any, email, '123456')).rejects.toMatchObject({ statusCode: 400 })
     expect(storage.get(`auth:${email}`)).toBeUndefined()
   })
 
@@ -104,31 +108,33 @@ describe('verifyOTP', () => {
     setConfig({ otp: { maxAge: 60 } })
     seed()
     vi.advanceTimersByTime(60 * 1000 + 1)
-    await expect(verifyOTP(email, '123456')).rejects.toMatchObject({ statusCode: 400 })
+    await expect(verifyOTP({} as any, email, '123456')).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('counts a failed guess', async () => {
     seed()
-    await expect(verifyOTP(email, '000000')).rejects.toMatchObject({ statusCode: 400 })
+    await expect(verifyOTP({} as any, email, '000000')).rejects.toMatchObject({ statusCode: 400 })
     expect(storage.get(`auth:${email}`).attempts).toBe(1)
   })
 
   it('allows three guesses and then burns the code', async () => {
     seed()
     for (let i = 0; i < 3; i++) {
-      await expect(verifyOTP(email, '000000')).rejects.toMatchObject({ statusCode: 400 })
+      await expect(verifyOTP({} as any, email, '000000')).rejects.toMatchObject({ statusCode: 400 })
       expect(storage.get(`auth:${email}`)).toBeDefined()
     }
 
     // Fourth guess is refused outright, and the right code no longer works.
-    await expect(verifyOTP(email, '000000')).rejects.toMatchObject({ statusCode: 400 })
+    await expect(verifyOTP({} as any, email, '000000')).rejects.toMatchObject({ statusCode: 400 })
     expect(storage.get(`auth:${email}`)).toBeUndefined()
-    await expect(verifyOTP(email, '123456')).rejects.toMatchObject({ statusCode: 400 })
+    await expect(verifyOTP({} as any, email, '123456')).rejects.toMatchObject({ statusCode: 400 })
   })
 
   it('counts parallel guesses before checking them', async () => {
     seed()
-    const guesses = ['000000', '111111', '222222', '123456'].map((otp) => verifyOTP(email, otp))
+    const guesses = ['000000', '111111', '222222', '123456'].map((otp) =>
+      verifyOTP({} as any, email, otp),
+    )
     const results = await Promise.allSettled(guesses)
     expect(results.every((r) => r.status === 'rejected')).toBe(true)
   })

@@ -47,8 +47,10 @@ describe('signInWithSSO', () => {
     expect(cookies).toEqual({ sso_email: email })
 
     const token = new URL(location, 'https://app.test').searchParams.get('token')!
-    await expect(verifyOTP(email, '123456', false)).rejects.toMatchObject({ statusCode: 400 })
-    await expect(verifyOTP(email, token)).resolves.toBeUndefined()
+    await expect(verifyOTP({} as any, email, '123456', false)).rejects.toMatchObject({
+      statusCode: 400,
+    })
+    await expect(verifyOTP({} as any, email, token)).resolves.toBeUndefined()
   })
 
   it('asks for the passkey under forceMfa, without issuing a token', async () => {

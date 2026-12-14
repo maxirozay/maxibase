@@ -23,6 +23,8 @@ export default defineEventHandler(async (event) => {
     path = 'signin',
   } = await readValidatedBody(event, bodySchema.parse)
 
+  await enforceAccountLimit(event, 'otpSend', email)
+
   const storage = useStorage('auth')
   const record = await storage.getItem<OTP>(email)
   if (record && Date.now() < record.sentAt! + 60000) {

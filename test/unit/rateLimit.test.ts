@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { resetTestState, logSpy, session, config } from '../setup'
-import { enforceRateLimit, rateLimitIP } from '#server-utils/rateLimit'
+import { enforceAccountLimit, enforceRateLimit, rateLimitIP } from '#server-utils/rateLimit'
 
 const rule = { limit: 3, window: 60 }
 const event = { ip: '203.0.113.1' } as any
@@ -117,5 +117,27 @@ describe('rateLimitIP', () => {
     ['unknown', 'unknown'],
   ])('maps %s to %s', (ip, expected) => {
     expect(rateLimitIP(ip)).toBe(expected)
+  })
+})
+
+describe('enforceAccountLimit', () => {
+  it('counts one account across every client and ignores case', async () => {
+    const account = `user${routeId++}@example.com`
+    for (let i = 0; i < 10; i++) {
+      await enforceAccountLimit({ ip: `198.51.100.${i}` } as any, 'password', account)
+    }
+    await expect(
+      enforceAccountLimit({ ip: '203.0.113.200' } as any, 'password', ` ${account.toUpperCase()}`),
+    ).rejects.toMatchObject({ statusCode: 429 })
+  })
+
+  it('keeps separate counts per kind and per account', async () => {
+    const account = `user${routeId++}@example.com`
+    for (let i = 0; i < 5; i++) await enforceAccountLimit(event, 'otpSend', account)
+    await expect(enforceAccountLimit(event, 'otpSend', account)).rejects.toMatchObject({
+      statusCode: 429,
+    })
+    await expect(enforceAccountLimit(event, 'otpVerify', account)).resolves.toBeUndefined()
+    await expect(enforceAccountLimit(event, 'otpSend', `x${account}`)).resolves.toBeUndefined()
   })
 })

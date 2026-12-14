@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   })
   if (existing) requireSecondFactor(existing)
 
-  await verifyOTP(email, otp)
+  await verifyOTP(event, email, otp)
 
   const user = existing ?? (await signUp(event, email))
   requireSecondFactor(user) // an anonymous account can already have a TOTP
@@ -34,7 +34,13 @@ const MAX_OTP_ATTEMPTS = 3
 
 const verifying = new Set<string>()
 
-export async function verifyOTP(email: string, otp: string, consume = true): Promise<void> {
+export async function verifyOTP(
+  event: H3Event,
+  email: string,
+  otp: string,
+  consume = true,
+): Promise<void> {
+  await enforceAccountLimit(event, 'otpVerify', email)
   if (verifying.has(email)) {
     throw createError({ status: 429, message: 'Verification already in progress.' })
   }

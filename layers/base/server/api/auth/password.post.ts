@@ -16,6 +16,8 @@ export default defineEventHandler(async (event) => {
     }).parse,
   )
 
+  await enforceAccountLimit(event, 'password', email)
+
   const user = await getAuth(event, email, true).catch((error: any) => {
     if (error?.statusCode === 404) return null
     throw error

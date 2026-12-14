@@ -90,6 +90,26 @@ export async function enforceRateLimit(
   throw tooManyRequests(event, entry.resetAt - now)
 }
 
+// Per account, on top of the per-client limits, so many IPs cannot share the guesses
+const ACCOUNT_LIMITS = {
+  password: { limit: 10, window: 900 },
+  otpSend: { limit: 5, window: 3600 },
+  otpVerify: { limit: 10, window: 900 },
+} satisfies Record<string, RateLimitRule>
+
+export function enforceAccountLimit(
+  event: H3Event,
+  kind: keyof typeof ACCOUNT_LIMITS,
+  account: string,
+) {
+  return enforceRateLimit(
+    event,
+    `account:${kind}`,
+    ACCOUNT_LIMITS[kind],
+    account.trim().toLowerCase(),
+  )
+}
+
 function tooManyRequests(event: H3Event, retryAfterMS: number) {
   setResponseHeader(event, 'Retry-After', Math.ceil(retryAfterMS / 1000))
   return createError({

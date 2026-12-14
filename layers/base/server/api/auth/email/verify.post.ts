@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   const user = await getAuth(event)
   const previousEmail = user.email
 
-  await verifyOTP(emailChangeKey(user.id, email), otp)
+  await verifyOTP(event, emailChangeKey(user.id, email), otp)
 
   const updated = await db
     .update(auth)
