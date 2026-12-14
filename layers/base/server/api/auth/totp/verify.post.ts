@@ -3,6 +3,26 @@ import { verify } from 'otplib'
 import type { H3Event } from 'h3'
 import { verifyOTP } from '../otp/verify.post'
 
+const verifying = new Set<string>()
+
+export async function checkTOTP(userId: string, secret: string, token: string) {
+  if (verifying.has(userId)) {
+    throw createError({ status: 429, message: 'Verification already in progress.' })
+  }
+  verifying.add(userId)
+  try {
+    const storage = useStorage('auth')
+    const key = `totp-step:${userId}`
+    const lastStep = (await storage.getItem<number>(key)) ?? undefined
+    const result = await verify({ secret, token, afterTimeStep: lastStep })
+    if (!result.valid || !('timeStep' in result)) return false
+    await storage.setItem(key, result.timeStep)
+    return true
+  } finally {
+    verifying.delete(userId)
+  }
+}
+
 export async function verifyFirstFactor(
   event: H3Event,
   email: string,
@@ -56,7 +76,7 @@ export default defineEventHandler(async (event) => {
 
   await enforceRateLimit(event, 'totp', { limit: 5, window: 900 }, user.id)
 
-  if ((await verify({ secret: user.totp, token })).valid) {
+  if (await checkTOTP(user.id, user.totp, token)) {
     if (otp) await useStorage('auth').removeItem(email)
     await setSession(event, user)
   } else throw createError({ status: 400, message: 'Invalid TOTP.' })
