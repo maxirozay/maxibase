@@ -1,6 +1,7 @@
 import z from 'zod'
 
 const MAX_DATA_LENGTH = 10000
+const MAX_BODY_BYTES = 64 * 1024
 
 const bodySchema = z.object({
   summary: z.string().max(1000),
@@ -15,6 +16,8 @@ const bodySchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  requireBodySize(event, MAX_BODY_BYTES)
+
   const { summary, data, origin, type } = await readValidatedBody(event, bodySchema.parse)
   await log(summary, data, origin ? `client ${origin}` : 'client', type, event)
 })

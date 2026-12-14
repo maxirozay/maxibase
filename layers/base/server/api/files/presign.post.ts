@@ -16,6 +16,8 @@ const bodySchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  await requireUserSession(event)
+  requireBodySize(event, 1024 * 1024)
   const { files, path, isPrivate, maxAge } = await readValidatedBody(event, bodySchema.parse)
   if (!useRuntimeConfig().public.files.presign || !useS3()) return null
   return Promise.all(files.map((file) => getPresignedUpload(event, file, path, isPrivate, maxAge)))

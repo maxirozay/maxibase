@@ -1,10 +1,20 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { resetTestState, logSpy } from '../setup'
 import handler from '#server-api/log.post'
+import { requireBodySize } from '#server-utils/body'
 
-const call = (body: unknown) => (handler as any)({ body, path: '/api/log' })
+const call = (body: unknown, length = JSON.stringify(body).length) =>
+  (handler as any)({ body, path: '/api/log', length })
 
-beforeEach(resetTestState)
+beforeEach(() => {
+  resetTestState()
+  vi.stubGlobal('requireBodySize', requireBodySize)
+  vi.stubGlobal('getRequestHeader', (event: any, name: string) =>
+    name === 'content-length' && event.length !== undefined ? String(event.length) : undefined,
+  )
+})
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe('POST /api/log', () => {
   it('records what the client reported', async () => {
@@ -38,5 +48,14 @@ describe('POST /api/log', () => {
   it('rejects an oversized summary and oversized data', async () => {
     await expect(call({ summary: 'x'.repeat(1001) })).rejects.toThrow()
     await expect(call({ summary: 'x', data: { blob: 'y'.repeat(10001) } })).rejects.toThrow()
+  })
+
+  it('refuses a body over 64 KB before reading it', async () => {
+    await expect(call({ summary: 'x' }, 64 * 1024 + 1)).rejects.toMatchObject({ statusCode: 413 })
+    expect(logSpy).not.toHaveBeenCalled()
+  })
+
+  it('refuses a body without Content-Length', async () => {
+    await expect(call({ summary: 'x' }, 0)).rejects.toMatchObject({ statusCode: 411 })
   })
 })
