@@ -6,7 +6,7 @@ export async function checkFileAccess(event: any, path: string) {
     return true
   }
 
-  if (path.startsWith('o/')) {
+  if (path === 'o' || path.startsWith('o/')) {
     const orgId = path.substring(2).replace(/\/.*/, '')
     if (await isOrganizationAdmin(event, orgId)) return true
   } else if (user.role === 'admin') return true

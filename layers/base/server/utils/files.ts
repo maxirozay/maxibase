@@ -62,7 +62,7 @@ export async function uploadFile(
   isPrivate = true,
   maxAge?: number, // only stored on S3 objects, local files get their headers from nginx
 ) {
-  await checkFileAccess(event, path)
+  await checkAccess(event, path, isPrivate)
   path = getUploadPath(path, isPrivate, file.name)
   const data = Buffer.from(await file.arrayBuffer())
 
@@ -95,7 +95,7 @@ export async function uploadStream(
   isPrivate = true,
   maxAge?: number,
 ) {
-  await checkFileAccess(event, path)
+  await checkAccess(event, path, isPrivate)
   path = getUploadPath(path, isPrivate, file.filename)
 
   if (useS3()) {
@@ -133,7 +133,7 @@ export async function getPresignedUpload(
   const config = useRuntimeConfig()
   if (file.size > Number(config.public.files.maxSize) * MB) throw fileTooLarge()
 
-  await checkFileAccess(event, path)
+  await checkAccess(event, path, isPrivate)
   path = getUploadPath(path, isPrivate, file.name)
   const key = getS3Key(path)
 
@@ -198,7 +198,7 @@ export async function uploadChunk(
     throw fileTooLarge()
   }
 
-  await checkFileAccess(event, path)
+  await checkAccess(event, path, isPrivate)
   path = getUploadPath(path, isPrivate, filename)
 
   if (useS3()) {
@@ -356,7 +356,7 @@ export async function getFile(
   expireIn?: number,
   redirect?: boolean,
 ) {
-  await checkFileAccess(event, path)
+  await checkAccess(event, path, isPrivate)
   path = getSecurePath(path, isPrivate)
   setHeader(event, 'X-Content-Type-Options', 'nosniff')
   setHeader(event, 'Content-Security-Policy', 'sandbox')
@@ -425,7 +425,7 @@ export async function getFile(
 }
 
 export async function deletePath(event: H3Event, path: string, isPrivate = true) {
-  await checkFileAccess(event, path)
+  await checkAccess(event, path, isPrivate)
   await removePath(path, isPrivate)
 }
 
@@ -477,7 +477,7 @@ export async function listFolder(
   path: string,
   isPrivate = true,
 ): Promise<ListedFile[]> {
-  await checkFileAccess(event, path)
+  await checkAccess(event, path, isPrivate)
   path = getSecurePath(path, isPrivate)
 
   if (useS3()) return await listFromS3(path, isPrivate)
@@ -510,8 +510,8 @@ export async function copyFile(
   isPrivate = true,
   deleteSrc = false,
 ) {
-  await checkFileAccess(event, src)
-  await checkFileAccess(event, dest)
+  await checkAccess(event, src, isPrivate)
+  await checkAccess(event, dest, isPrivate)
   src = getSecurePath(src, isPrivate)
   dest = getSecurePath(dest, isPrivate)
   // A copy onto itself would truncate the file, and a move would then delete it
@@ -570,6 +570,12 @@ function checkCopyLimits(files: ListedFile[]) {
   if (size > Number(maxSize) * MB) {
     throw createError({ status: 413, message: `Files too large to copy, max ${maxSize} MB.` })
   }
+}
+
+// The access rules match on the path as stored, so `/o/x` or `files/private/o/x` cannot pass for
+// another folder than the one written to
+async function checkAccess(event: H3Event, path: string, isPrivate: boolean) {
+  await checkFileAccess(event, removeRoot(getSecurePath(path, isPrivate), isPrivate))
 }
 
 export function getSecurePath(path: string, isPrivate = true) {

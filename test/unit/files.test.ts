@@ -493,3 +493,27 @@ describe('getFile', () => {
     expect(await contentType('u/123/notes')).toBe('application/octet-stream')
   })
 })
+
+describe('organization folders', () => {
+  const event = {} as any
+
+  beforeEach(() => {
+    session.user = { id: 'admin-1', role: 'admin' }
+    vi.stubGlobal('isOrganizationAdmin', async () => {
+      throw Object.assign(new Error('Insufficient permissions'), { statusCode: 403 })
+    })
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each(['o/org-1', '/o/org-1', '//o/org-1/a.txt', 'files/private/o/org-1', 'o'])(
+    'keeps a global admin out of %s without the organization role',
+    async (path) => {
+      await expect(listFolder(event, path)).rejects.toMatchObject({ statusCode: 403 })
+    },
+  )
+
+  it('still lets a global admin into user folders', async () => {
+    await expect(listFolder(event, '/u/123')).resolves.toEqual([])
+  })
+})
