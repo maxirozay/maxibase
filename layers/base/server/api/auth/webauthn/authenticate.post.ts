@@ -14,8 +14,10 @@ export default defineWebAuthnAuthenticateEventHandler({
 
     return challenge as string
   },
-  getOptions() {
-    return { userVerification: passkeyUserVerification() }
+  async getOptions(event, body) {
+    if (!body?.userName) return { userVerification: 'required' }
+    const user = await getAuth(event, body.userName).catch(() => null)
+    return { userVerification: passkeyUserVerification(user) }
   },
   async allowCredentials(event, userName) {
     const user = await getAuth(event, userName, true)
@@ -32,7 +34,12 @@ export default defineWebAuthnAuthenticateEventHandler({
     return credential as any
   },
   async onSuccess(event, { credential, authenticationInfo }) {
-    requireUserVerification(authenticationInfo.userVerified)
+    const user = await db
+      .select()
+      .from(auth)
+      .where(eq(auth.id, credential.userId as string))
+      .then((result) => result[0])
+    requireUserVerification(authenticationInfo.userVerified, user)
 
     // the next assertion must report a higher counter, which exposes a cloned authenticator
     await db
@@ -40,11 +47,6 @@ export default defineWebAuthnAuthenticateEventHandler({
       .set({ counter: authenticationInfo.newCounter })
       .where(eq(credentials.id, credential.id))
 
-    const user = await db
-      .select()
-      .from(auth)
-      .where(eq(auth.id, credential.userId as string))
-      .then((result) => result[0])
     await setSession(event, user!)
   },
 })

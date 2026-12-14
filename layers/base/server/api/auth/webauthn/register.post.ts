@@ -14,8 +14,9 @@ const registerHandler = defineWebAuthnRegisterEventHandler({
 
     return challenge as string
   },
-  getOptions() {
-    return { authenticatorSelection: { userVerification: passkeyUserVerification() } }
+  async getOptions(event) {
+    const user = await getAuth(event)
+    return { authenticatorSelection: { userVerification: passkeyUserVerification(user) } }
   },
   async validateUser(userBody, event) {
     const session = await requireUserSession(event)
@@ -32,7 +33,7 @@ const registerHandler = defineWebAuthnRegisterEventHandler({
     return parsed.data
   },
   async onSuccess(event, { credential, registrationInfo }) {
-    requireUserVerification(registrationInfo.userVerified)
+    requireUserVerification(registrationInfo.userVerified, await getAuth(event))
 
     const session = await requireUserSession(event)
     await db.insert(credentials).values({

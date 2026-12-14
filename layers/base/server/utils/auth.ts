@@ -34,12 +34,19 @@ export function requireSecondFactor(user: SecondFactorUser) {
   }
 }
 
-export function passkeyUserVerification(): 'required' | 'preferred' {
-  return useRuntimeConfig().forceMfa ? 'required' : 'preferred'
+function needsUserVerification(user?: Pick<AuthUser, 'totp'> | null) {
+  return useRuntimeConfig().forceMfa || !!user?.totp
 }
 
-export function requireUserVerification(userVerified: boolean) {
-  if (useRuntimeConfig().forceMfa && !userVerified) {
+export function passkeyUserVerification(user?: Pick<AuthUser, 'totp'> | null) {
+  return needsUserVerification(user) ? 'required' : 'preferred'
+}
+
+export function requireUserVerification(
+  userVerified: boolean,
+  user?: Pick<AuthUser, 'totp'> | null,
+) {
+  if (needsUserVerification(user) && !userVerified) {
     throw createError({
       status: 400,
       message: 'Set a PIN on your security key to use it.',
