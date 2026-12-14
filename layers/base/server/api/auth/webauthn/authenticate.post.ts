@@ -20,8 +20,11 @@ export default defineWebAuthnAuthenticateEventHandler({
     return { userVerification: passkeyUserVerification(user) }
   },
   async allowCredentials(event, userName) {
-    const user = await getAuth(event, userName, true)
-    return (user as any).credentials || []
+    const user = await getAuth(event, userName, true).catch(() => null)
+    return (user?.credentials ?? []).map(({ id, transports }) => ({
+      id,
+      transports: transports as any,
+    }))
   },
   async getCredential(event, credentialId) {
     const credential = await db.query.credentials.findFirst({
