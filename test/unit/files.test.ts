@@ -517,3 +517,47 @@ describe('organization folders', () => {
     await expect(listFolder(event, '/u/123')).resolves.toEqual([])
   })
 })
+
+describe('storage quota', () => {
+  const event = {} as any
+  let cwd: string
+  const privatePath = (path: string) => join(cwd, 'files', 'private', path)
+  const publicPath = (path: string) => join(cwd, 'files', 'public', path)
+  const file = (bytes: number) => new File(['x'.repeat(bytes)], 'f.txt')
+
+  beforeEach(async () => {
+    session.user = { id: '123' }
+    cwd = await mkdtemp(join(tmpdir(), 'nuxt-base-'))
+    vi.spyOn(process, 'cwd').mockReturnValue(cwd)
+    await mkdir(privatePath('u/123'), { recursive: true })
+    await mkdir(publicPath('u/123'), { recursive: true })
+    await writeFile(privatePath('u/123/a.txt'), 'x'.repeat(600_000))
+    await writeFile(publicPath('u/123/b.txt'), 'x'.repeat(300_000))
+  })
+
+  afterEach(async () => {
+    vi.restoreAllMocks()
+    await rm(cwd, { recursive: true, force: true })
+  })
+
+  it('is off by default', async () => {
+    await expect(uploadFile(event, file(500_000), 'u/123/')).resolves.toBeTruthy()
+  })
+
+  it('counts private and public files of the folder together', async () => {
+    setConfig({ filesQuota: 1 }) // 1 MB = 1,048,576 bytes, 900,000 used
+    await expect(uploadFile(event, file(100_000), 'u/123/')).resolves.toBeTruthy()
+    await expect(uploadFile(event, file(100_000), 'u/123/c/')).rejects.toMatchObject({
+      statusCode: 413,
+    })
+  })
+
+  it('applies to copies within the folder but not to moves', async () => {
+    setConfig({ filesQuota: 1 })
+    await expect(copyFiles(event, 'u/123/a.txt', 'u/123/copy.txt')).rejects.toMatchObject({
+      statusCode: 413,
+    })
+    await copyFiles(event, 'u/123/a.txt', 'u/123/moved.txt', true, true)
+    expect(await readdir(privatePath('u/123'))).toEqual(['moved.txt'])
+  })
+})

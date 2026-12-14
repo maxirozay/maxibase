@@ -64,6 +64,7 @@ export async function uploadFile(
 ) {
   await checkAccess(event, path, isPrivate)
   path = getUploadPath(path, isPrivate, file.name)
+  await checkQuota(path, isPrivate, file.size)
   const data = Buffer.from(await file.arrayBuffer())
 
   let url
@@ -97,6 +98,7 @@ export async function uploadStream(
 ) {
   await checkAccess(event, path, isPrivate)
   path = getUploadPath(path, isPrivate, file.filename)
+  await checkQuota(path, isPrivate, 0) // the size is only known once streamed
 
   if (useS3()) {
     return uploadStreamToS3(
@@ -135,6 +137,7 @@ export async function getPresignedUpload(
 
   await checkAccess(event, path, isPrivate)
   path = getUploadPath(path, isPrivate, file.name)
+  await checkQuota(path, isPrivate, file.size)
   const key = getS3Key(path)
 
   const headers: Record<string, string> = {
@@ -200,6 +203,7 @@ export async function uploadChunk(
 
   await checkAccess(event, path, isPrivate)
   path = getUploadPath(path, isPrivate, filename)
+  if (!uploadId) await checkQuota(path, isPrivate, (totalChunks - 1) * chunkBytes + chunk.length)
 
   if (useS3()) {
     if (!uploadId) {
@@ -548,6 +552,11 @@ export async function copyFiles(
     throw createError({ status: 400, message: 'Cannot copy a folder into itself.' })
   }
   if (!deleteSrc) checkCopyLimits(files)
+  // A move within one folder adds nothing, into another it adds to that folder's usage
+  if (!deleteSrc || quotaFolder(normalizedSrc) !== quotaFolder(normalizedDest)) {
+    const size = files.reduce((total, file) => total + file.size, 0)
+    await checkQuota(getSecurePath(dest, isPrivate), isPrivate, size)
+  }
   return Promise.all(
     files.map((file) =>
       copyFile(
@@ -559,6 +568,33 @@ export async function copyFiles(
       ),
     ),
   )
+}
+
+// The folder a quota applies to: u/{id} or o/{id}
+function quotaFolder(path: string) {
+  return path.match(/^[uo]\/[^/]+/)?.[0]
+}
+
+async function folderSize(folder: string) {
+  const { s3 } = useRuntimeConfig()
+  let total = 0
+  for (const isPrivate of [true, false]) {
+    if (useS3() && !(isPrivate ? s3.privateBucket : s3.publicBucket)) continue
+    const path = getSecurePath(folder, isPrivate)
+    const files = useS3() ? await listFromS3(path, isPrivate) : await listLocal(path, isPrivate)
+    total += files.reduce((sum, file) => sum + file.size, 0)
+  }
+  return total
+}
+
+async function checkQuota(securePath: string, isPrivate: boolean, addedBytes: number) {
+  const quota = Number(useRuntimeConfig().filesQuota)
+  if (!quota) return
+  const folder = quotaFolder(removeRoot(securePath, isPrivate))
+  if (!folder) return
+  if ((await folderSize(folder)) + addedBytes > quota * MB) {
+    throw createError({ status: 413, message: `Storage quota of ${quota} MB reached.` })
+  }
 }
 
 function checkCopyLimits(files: ListedFile[]) {

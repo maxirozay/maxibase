@@ -65,6 +65,7 @@ export default defineNuxtConfig({
     },
     filesPublicFolder: 'files/public',
     filesPrivateFolder: 'files/private',
+    filesQuota: 0, // MB per u/{id} and o/{id} folder, public and private together, 0 = no limit
     filesCopy: {
       maxFiles: 1000, // per copy, a move is not limited
       maxSize: 1000, // in MB per copy

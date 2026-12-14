@@ -16,6 +16,7 @@ const defaultConfig = () => ({
   filesPublicFolder: 'files/public',
   filesPrivateFolder: 'files/private',
   filesCopy: { maxFiles: 1000, maxSize: 1000 },
+  filesQuota: 0,
   s3: { endpoint: '', accessKeyId: '' },
   rateLimit: { enabled: true, banMultiplier: 5, banSeconds: 3600 },
   otp: { maxAge: 900 },
