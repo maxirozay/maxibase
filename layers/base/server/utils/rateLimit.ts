@@ -4,6 +4,7 @@ import { isIPv6 } from 'node:net'
 export interface RateLimitRule {
   limit: number // max requests per window
   window: number // window duration in seconds
+  noBan?: boolean
 }
 
 interface RateLimitEntry {
@@ -77,7 +78,7 @@ export async function enforceRateLimit(
   entry.count++
   if (entry.count <= rule.limit) return
 
-  if (entry.count === rule.limit * config.rateLimit.banMultiplier) {
+  if (!rule.noBan && entry.count === rule.limit * config.rateLimit.banMultiplier) {
     entry.bannedUntil = now + config.rateLimit.banSeconds * 1000
     await log('Rate limit ban', undefined, route, 'security', event).catch(() => {})
     throw tooManyRequests(event, entry.bannedUntil - now)
@@ -90,11 +91,12 @@ export async function enforceRateLimit(
   throw tooManyRequests(event, entry.resetAt - now)
 }
 
-// Per account, on top of the per-client limits, so many IPs cannot share the guesses
+// Per account, on top of the per-client limits, so many IPs cannot share the guesses.
+// Anyone can hit them for any email, so they never ban: that would lock the owner out
 const ACCOUNT_LIMITS = {
-  password: { limit: 10, window: 900 },
-  otpSend: { limit: 5, window: 3600 },
-  otpVerify: { limit: 10, window: 900 },
+  password: { limit: 10, window: 900, noBan: true },
+  otpSend: { limit: 5, window: 3600, noBan: true },
+  otpVerify: { limit: 10, window: 900, noBan: true },
 } satisfies Record<string, RateLimitRule>
 
 export function enforceAccountLimit(

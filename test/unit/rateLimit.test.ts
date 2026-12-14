@@ -152,4 +152,13 @@ describe('enforceAccountLimit', () => {
     await expect(enforceAccountLimit(event, 'otpVerify', account)).resolves.toBeUndefined()
     await expect(enforceAccountLimit(event, 'otpSend', `x${account}`)).resolves.toBeUndefined()
   })
+
+  it('never bans, so the owner can sign in once the window ends', async () => {
+    const account = `user${routeId++}@example.com`
+    for (let i = 0; i < 100; i++) {
+      await enforceAccountLimit(event, 'password', account).catch(() => {})
+    }
+    vi.setSystemTime(Date.now() + 901 * 1000)
+    await expect(enforceAccountLimit(event, 'password', account)).resolves.toBeUndefined()
+  })
 })
