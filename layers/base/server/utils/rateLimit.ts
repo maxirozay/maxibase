@@ -111,9 +111,11 @@ export function enforceAccountLimit(
 }
 
 function tooManyRequests(event: H3Event, retryAfterMS: number) {
-  setResponseHeader(event, 'Retry-After', Math.ceil(retryAfterMS / 1000))
+  const seconds = Math.ceil(retryAfterMS / 1000)
+  setResponseHeader(event, 'Retry-After', seconds)
+  const wait = seconds <= 60 ? `${seconds} seconds` : `${Math.ceil(seconds / 60)} minutes`
   return createError({
     status: 429,
-    message: 'Too many requests',
+    message: `Too many requests, try again in ${wait}.`,
   })
 }

@@ -30,7 +30,19 @@ describe('enforceRateLimit', () => {
   it('throws 429 on the request past the limit', async () => {
     const route = nextRoute()
     await hit(route, rule.limit)
-    await expect(enforceRateLimit(event, route, rule)).rejects.toMatchObject({ statusCode: 429 })
+    await expect(enforceRateLimit(event, route, rule)).rejects.toMatchObject({
+      statusCode: 429,
+      message: 'Too many requests, try again in 60 seconds.',
+    })
+  })
+
+  it('tells how many minutes to wait for a long window', async () => {
+    const route = nextRoute()
+    const long = { limit: 1, window: 900 }
+    await enforceRateLimit(event, route, long)
+    await expect(enforceRateLimit(event, route, long)).rejects.toMatchObject({
+      message: 'Too many requests, try again in 15 minutes.',
+    })
   })
 
   it('logs the first breach once, not on every later request', async () => {
