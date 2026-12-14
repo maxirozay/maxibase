@@ -1,5 +1,5 @@
 import { auth, logs, refreshTokens } from '#server/database/schema'
-import { and, eq, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm'
 import { createHash, randomBytes } from 'crypto'
 import type { H3Event } from 'h3'
 
@@ -361,4 +361,14 @@ export async function cleanRefreshTokens() {
 
 export async function revokeAllUserTokens(userId: string) {
   await db.delete(refreshTokens).where(eq(refreshTokens.userId, userId))
+}
+
+export async function revokeOtherUserTokens(event: H3Event, userId: string) {
+  const current = getCookie(event, 'refresh_token')
+  if (!current) return revokeAllUserTokens(userId)
+  await db
+    .delete(refreshTokens)
+    .where(
+      and(eq(refreshTokens.userId, userId), ne(refreshTokens.token, hashRefreshToken(current))),
+    )
 }

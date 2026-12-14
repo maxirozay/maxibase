@@ -29,6 +29,7 @@ const TOTPCode = ref('')
 const password1 = ref('')
 const password2 = ref('')
 const showPasswordChange = ref(false)
+const signOutOthers = ref(false)
 const showPassword1 = ref(false)
 const showPassword2 = ref(false)
 const showTOTP = ref(false)
@@ -153,10 +154,11 @@ async function setPassword() {
     if (!(await checkAuth())) return
     await $fetch('/api/auth', {
       method: 'POST',
-      body: { password: password1.value, locale: $getLocale() },
+      body: { password: password1.value, locale: $getLocale(), signOutOthers: signOutOthers.value },
     })
     password1.value = ''
     password2.value = ''
+    signOutOthers.value = false
     showPasswordChange.value = false
     auth.value.hasPassword = true
     appStore.notify('saved', 'success')
@@ -435,6 +437,13 @@ onMounted(getAuth)
                   <Icon :name="showPassword2 ? 'lucide:eye-off' : 'lucide:eye'" />
                 </button>
               </div>
+              <label class="flex-row g1">
+                <input
+                  v-model="signOutOthers"
+                  type="checkbox"
+                />
+                {{ $t('signOutOthers') }}
+              </label>
               <div class="text-right">
                 <button
                   type="submit"

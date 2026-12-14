@@ -8,6 +8,7 @@ let stored: string | undefined
 let user: { id: string; email?: string }
 
 const sendEmailTemplate = vi.fn(async () => {})
+const revokeOtherUserTokens = vi.fn(async () => {})
 
 beforeEach(() => {
   resetTestState()
@@ -15,6 +16,8 @@ beforeEach(() => {
   stored = undefined
   user = { id: 'user-1', email: 'user@example.com' }
   sendEmailTemplate.mockReset()
+  revokeOtherUserTokens.mockClear()
+  vi.stubGlobal('revokeOtherUserTokens', revokeOtherUserTokens)
   vi.stubGlobal('passwordSchema', passwordSchema)
   vi.stubGlobal('requireRecentAuth', async () => ({ user }))
   vi.stubGlobal('sendEmailTemplate', sendEmailTemplate)
@@ -49,6 +52,16 @@ describe('POST /api/auth', () => {
     sendEmailTemplate.mockRejectedValue(new Error('SMTP down'))
     await expect(change({})).resolves.toBeUndefined()
     expect(stored).toBe(`hashed:${password}`)
+  })
+
+  it('keeps other devices signed in by default', async () => {
+    await change({})
+    expect(revokeOtherUserTokens).not.toHaveBeenCalled()
+  })
+
+  it('signs out other devices when asked', async () => {
+    await change({ signOutOthers: true })
+    expect(revokeOtherUserTokens).toHaveBeenCalledWith(expect.anything(), user.id)
   })
 
   it('sends no email to an anonymous user', async () => {

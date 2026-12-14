@@ -6,6 +6,7 @@
   "code": "Code",
   "codeInvalid": "Code invalid",
   "deleteRefreshTokens": "Sign out from all devices",
+  "signOutOthers": "Sign out other devices",
   "disableTOTP": "Do you really want to disable your authenticator?",
   "lastFactor": "Keep at least one second factor.",
   "emailChangeCodeSent": "Code sent to {email}",

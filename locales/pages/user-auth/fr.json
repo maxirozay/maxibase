@@ -6,6 +6,7 @@
   "code": "Code",
   "codeInvalid": "Code invalide",
   "deleteRefreshTokens": "Se déconnecter de tous les appareils",
+  "signOutOthers": "Déconnecter les autres appareils",
   "disableTOTP": "Voulez-vous vraiment désactiver vos code temporaire ?",
   "lastFactor": "Conservez au moins un second facteur.",
   "emailChangeCodeSent": "Code envoyé à {email}",
