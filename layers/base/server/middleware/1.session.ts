@@ -16,7 +16,8 @@ export default defineEventHandler(async (event) => {
 })
 
 // The sealed cookie stays valid until session.maxAge, so it is only trusted while its refresh
-// token is: revoking the token, deleting the user or changing their role then applies at once
+// token is. Revoking a token applies at once on this instance; other changes, such as deleting the
+// user or changing their role, apply within a minute (the getTokenUser cache)
 async function checkSession(
   event: H3Event,
   session: Awaited<ReturnType<typeof getUserSession>>,
