@@ -544,6 +544,10 @@ export async function copyFiles(
   if (!files.length) throw createError({ status: 404, message: 'File not found' })
   const normalizedSrc = removeRoot(getSecurePath(src, isPrivate), isPrivate)
   const normalizedDest = removeRoot(getSecurePath(dest, isPrivate), isPrivate)
+  if (normalizedDest.startsWith(`${normalizedSrc}/`)) {
+    throw createError({ status: 400, message: 'Cannot copy a folder into itself.' })
+  }
+  if (!deleteSrc) checkCopyLimits(files)
   return Promise.all(
     files.map((file) =>
       copyFile(
@@ -555,6 +559,17 @@ export async function copyFiles(
       ),
     ),
   )
+}
+
+function checkCopyLimits(files: ListedFile[]) {
+  const { maxFiles, maxSize } = useRuntimeConfig().filesCopy
+  if (files.length > maxFiles) {
+    throw createError({ status: 413, message: `Too many files to copy, max ${maxFiles}.` })
+  }
+  const size = files.reduce((total, file) => total + file.size, 0)
+  if (size > Number(maxSize) * MB) {
+    throw createError({ status: 413, message: `Files too large to copy, max ${maxSize} MB.` })
+  }
 }
 
 export function getSecurePath(path: string, isPrivate = true) {

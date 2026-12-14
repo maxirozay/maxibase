@@ -65,6 +65,10 @@ export default defineNuxtConfig({
     },
     filesPublicFolder: 'files/public',
     filesPrivateFolder: 'files/private',
+    filesCopy: {
+      maxFiles: 1000, // per copy, a move is not limited
+      maxSize: 1000, // in MB per copy
+    },
     s3: {
       redirect: true,
       endpoint: '',

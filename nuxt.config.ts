@@ -39,6 +39,7 @@ export default defineNuxtConfig({
         '/api/auth/webauthn/authenticate': { limit: 10, window: 60 },
         '/api/auth/webauthn/register': { limit: 10, window: 60 },
         '/api/auth/anonymous': { limit: 5, window: 3600 },
+        '/api/files/copy': { limit: 10, window: 60 },
       },
     },
   },

@@ -347,6 +347,33 @@ describe('copyFile and deletePath', () => {
     expect(await readFile(privatePath('u/123/b.txt'), 'utf8')).toBe('hello')
   })
 
+  it('refuses to copy a folder into itself, but moves it in', async () => {
+    await mkdir(privatePath('u/123/dir'))
+    await writeFile(privatePath('u/123/dir/b.txt'), 'nested')
+    await expect(copyFiles(event, 'u/123/dir', 'u/123/dir/sub')).rejects.toMatchObject({
+      statusCode: 400,
+    })
+    await expect(copyFiles(event, 'u/123', 'u/123/dir', true, true)).rejects.toMatchObject({
+      statusCode: 400,
+    })
+    expect(await readdir(privatePath('u/123/dir'))).toEqual(['b.txt'])
+  })
+
+  it('refuses a copy over the file or size limit, but not a move', async () => {
+    await mkdir(privatePath('u/123/f'))
+    await writeFile(privatePath('u/123/f/x.txt'), 'x')
+    await writeFile(privatePath('u/123/f/y.txt'), 'y')
+    setConfig({ filesCopy: { maxFiles: 1, maxSize: 1 } })
+    await expect(copyFiles(event, 'u/123/f', 'u/123/g')).rejects.toMatchObject({ statusCode: 413 })
+
+    setConfig({ filesCopy: { maxFiles: 10, maxSize: 0.000001 } })
+    await expect(copyFiles(event, 'u/123/a.txt', 'u/123/b.txt')).rejects.toMatchObject({
+      statusCode: 413,
+    })
+    await copyFiles(event, 'u/123/a.txt', 'u/123/b.txt', true, true)
+    expect(await readFile(privatePath('u/123/b.txt'), 'utf8')).toBe('hello')
+  })
+
   it('rejects copying a source that does not exist', async () => {
     await expect(copyFiles(event, 'u/123/missing', 'u/123/b')).rejects.toMatchObject({
       statusCode: 404,
