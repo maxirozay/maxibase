@@ -16,7 +16,12 @@ const registerHandler = defineWebAuthnRegisterEventHandler({
   },
   async getOptions(event) {
     const user = await getAuth(event)
-    return { authenticatorSelection: { userVerification: passkeyUserVerification(user) } }
+    return {
+      authenticatorSelection: {
+        residentKey: 'required',
+        userVerification: passkeyUserVerification(user),
+      },
+    }
   },
   async validateUser(userBody, event) {
     const session = await requireUserSession(event)
