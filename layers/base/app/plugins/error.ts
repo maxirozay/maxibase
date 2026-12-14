@@ -13,7 +13,8 @@ export default defineNuxtPlugin((nuxtApp) => {
       body: {
         summary: (err as Error).message + ' ' + info,
         data: err,
-        origin: useRoute().fullPath + ' ' + componentName,
+        origin:
+          useRoute().fullPath.replace(/([?&]token=)[^&#]*/g, '$1redacted') + ' ' + componentName,
         type: 'error',
       },
     }).catch(() => {})

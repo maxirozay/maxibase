@@ -216,4 +216,22 @@ describe('POST /api/auth/otp/get', () => {
     expect(sendEmailTemplate).toHaveBeenCalledOnce()
     expect(result).toBeUndefined()
   })
+
+  it('keeps the token its own parameter whatever path is sent', async () => {
+    await requestHandler({
+      body: { email, path: '/signin?goto=/%09/x#a', goto: '/files?a=1' },
+    } as any)
+    const { magicLink } = (sendEmailTemplate.mock.calls[0] as any[])[2]
+    const url = new URL(magicLink)
+    expect(url.origin + url.pathname).toBe('https://app.test/signin')
+    expect(url.searchParams.get('token')).toMatch(/^[\w-]{43}$/)
+    expect(url.searchParams.get('goto')).toBe('/files?a=1')
+    expect(url.hash).toBe('')
+  })
+
+  it('falls back to the sign-in page for a path to another host', async () => {
+    await requestHandler({ body: { email, path: '//evil.test/x' } } as any)
+    const { magicLink } = (sendEmailTemplate.mock.calls[0] as any[])[2]
+    expect(new URL(magicLink).host).toBe('app.test')
+  })
 })

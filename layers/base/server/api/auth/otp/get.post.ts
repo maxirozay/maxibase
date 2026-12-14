@@ -31,8 +31,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ status: 400, message: 'Wait a minute before requesting a new OTP.' })
   }
 
-  const baseUrl = useRuntimeConfig().public.url.replace(/\/+$/, '')
-  const magicLinkPath = safePath(path.startsWith('/') ? path : `/${path}`, '/signin')
+  const pathname = path.split(/[?#]/)[0]!
+  const magicLinkPath = safePath(pathname.startsWith('/') ? pathname : `/${pathname}`, '/signin')
   const linkGoto = goto ? safePath(goto, '') : ''
 
   const otp = generateOTP()
@@ -51,7 +51,7 @@ export default defineEventHandler(async (event) => {
       {
         otp,
         validity: Math.round(useRuntimeConfig().otp.maxAge / 60),
-        magicLink: `${baseUrl}${magicLinkPath}?token=${token}${linkGoto ? `&goto=${encodeURIComponent(linkGoto)}` : ''}`,
+        magicLink: getMagicLink(magicLinkPath, token, linkGoto),
       },
       email,
     )
@@ -64,6 +64,13 @@ export default defineEventHandler(async (event) => {
     })
   }
 })
+
+function getMagicLink(path: string, token: string, goto: string) {
+  const url = new URL(`${useRuntimeConfig().public.url.replace(/\/+$/, '')}${path}`)
+  url.searchParams.set('token', token)
+  if (goto) url.searchParams.set('goto', goto)
+  return url.toString()
+}
 
 export function generateOTP(length = 6): string {
   const otp = crypto.randomInt(Math.pow(10, length - 1), Math.pow(10, length))

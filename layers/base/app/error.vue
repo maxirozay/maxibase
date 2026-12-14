@@ -11,7 +11,7 @@ if (import.meta.client && !isClientError) {
     body: {
       summary: props.error.message,
       data: props.error,
-      origin: useRoute().fullPath,
+      origin: useRoute().fullPath.replace(/([?&]token=)[^&#]*/g, '$1redacted'), // magic-link token
       type: 'error',
     },
   }).catch(() => {})
