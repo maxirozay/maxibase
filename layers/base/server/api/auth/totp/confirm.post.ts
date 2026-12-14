@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { auth } from '#server/database/schema'
 import { z } from 'zod'
-import { verify } from 'otplib'
+import { checkTOTP } from './verify.post'
 
 const bodySchema = z.object({
   secret: z.string().min(32).max(64), // generateSecret gives 32 base32 characters
@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
 
   const { user } = await requireRecentAuth(event)
 
-  if ((await verify({ secret, token })).valid) {
+  if (await checkTOTP(user.id, secret, token)) {
     await db.update(auth).set({ totp: secret }).where(eq(auth.id, user.id))
     await setSession(event, user, false) // refresh requiresMfaSetup
   } else throw createError({ status: 400, message: 'Invalid code.' })
