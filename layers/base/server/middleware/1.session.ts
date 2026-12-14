@@ -1,9 +1,10 @@
+import type { H3Event } from 'h3'
+
 export default defineEventHandler(async (event) => {
   const existingToken = getCookie(event, 'refresh_token')
-  if (!existingToken) return
-
   const session = await getUserSession(event)
-  if (session.user) return
+  if (session.user) return checkSession(event, session, existingToken)
+  if (!existingToken) return
 
   try {
     const { user } = await verifyRefreshToken(event)
@@ -13,3 +14,26 @@ export default defineEventHandler(async (event) => {
     await updateLastActive(user.id)
   } catch {}
 })
+
+// The sealed cookie stays valid until session.maxAge, so it is only trusted while its refresh
+// token is: revoking the token, deleting the user or changing their role then applies at once
+async function checkSession(
+  event: H3Event,
+  session: Awaited<ReturnType<typeof getUserSession>>,
+  token?: string,
+) {
+  const user = token ? await getTokenUser(token) : null
+  if (user?.id !== session.user!.id) {
+    // Leaves the refresh cookie: it may have just been rotated by another request
+    await replaceUserSession(event, { authenticatedAt: 0 })
+    delete session.user
+    return
+  }
+  if (
+    (user.role || 'user') !== session.user!.role ||
+    (user.email ?? undefined) !== session.user!.email
+  ) {
+    const sessionData = await setSession(event, user, false)
+    session.user = sessionData?.user
+  }
+}

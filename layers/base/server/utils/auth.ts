@@ -348,7 +348,35 @@ export async function verifyRefreshToken(event: H3Event) {
 
 // Takes the token from the cookie, never the stored value
 export async function revokeRefreshToken(token: string) {
+  liveTokens.delete(hashRefreshToken(token))
   await db.delete(refreshTokens).where(eq(refreshTokens.token, hashRefreshToken(token)))
+}
+
+const LIVE_TOKEN_TTL = 60 * 1000
+const liveTokens = new Map<string, { user: AuthUser; checkedAt: number }>()
+
+function forgetUserTokens(userId: string) {
+  for (const [hash, { user }] of liveTokens) {
+    if (user.id === userId) liveTokens.delete(hash)
+  }
+}
+
+export async function getTokenUser(token: string) {
+  const hash = hashRefreshToken(token)
+  const cached = liveTokens.get(hash)
+  if (cached && Date.now() - cached.checkedAt < LIVE_TOKEN_TTL) return cached.user
+
+  const row = await db.query.refreshTokens.findFirst({
+    where: { token: hash },
+    with: { auth: true },
+  })
+  if (!row?.auth || row.createdAt <= refreshTokenCutoff()) {
+    liveTokens.delete(hash)
+    return null
+  }
+  if (liveTokens.size > 10000) liveTokens.clear()
+  liveTokens.set(hash, { user: row.auth, checkedAt: Date.now() })
+  return row.auth
 }
 
 function refreshTokenCutoff() {
@@ -360,12 +388,14 @@ export async function cleanRefreshTokens() {
 }
 
 export async function revokeAllUserTokens(userId: string) {
+  forgetUserTokens(userId)
   await db.delete(refreshTokens).where(eq(refreshTokens.userId, userId))
 }
 
 export async function revokeOtherUserTokens(event: H3Event, userId: string) {
   const current = getCookie(event, 'refresh_token')
   if (!current) return revokeAllUserTokens(userId)
+  forgetUserTokens(userId)
   await db
     .delete(refreshTokens)
     .where(
