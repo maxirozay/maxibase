@@ -71,21 +71,22 @@ export async function createAuth(user: Pick<AuthUser, 'email'>, event: H3Event) 
   return insertedUsers[0]
 }
 
-export async function setAuth(user: Pick<AuthUser, 'id' | 'email'>) {
-  const insertedUsers = await db
+export async function upgradeAnonymousAuth(user: Pick<AuthUser, 'id' | 'email'>) {
+  const updatedUsers = await db
     .update(auth)
     .set({
       email: user.email?.trim().toLowerCase(),
     })
-    .where(eq(auth.id, user.id))
+    .where(and(eq(auth.id, user.id), isNull(auth.email)))
     .returning()
-  if (!insertedUsers[0]) {
+  if (!updatedUsers[0]) {
     throw createError({
-      status: 500,
-      message: 'User update failed',
+      status: 409,
+      message: 'This account already has an email.',
     })
   }
-  return insertedUsers[0]
+  await revokeAllUserTokens(user.id)
+  return updatedUsers[0]
 }
 
 export async function getAuth(event: H3Event, email?: string, credentials = false) {
@@ -175,7 +176,13 @@ async function logAdminSignIn(event: H3Event, user: SessionUser) {
 export async function requireRecentAuth(event: H3Event) {
   const session = await requireUserSession(event)
 
-  if (session.user.isAnonymous) return session
+  if (session.user.isAnonymous) {
+    const [user] = await db
+      .select({ email: auth.email })
+      .from(auth)
+      .where(eq(auth.id, session.user.id))
+    if (user && !user.email) return session
+  }
 
   const maxAge = useRuntimeConfig().public.recentAuth.maxAge * 1000
   if (!session.authenticatedAt || Date.now() - session.authenticatedAt > maxAge) {
