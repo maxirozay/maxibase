@@ -188,12 +188,11 @@ async function logAdminSignIn(event: RequestEvent, user: SessionUser) {
   if (known || !user.email) return
   const userAgent = getRequestHeader(event, 'user-agent') ?? '-'
   const { retentionDays } = useRuntimeConfig().logs
-  sendEmailTemplate(
-    'newSignIn',
-    user.locale ?? 'en',
-    { ip, userAgent, retentionDays },
-    user.email,
-  ).catch((error) => console.error('New sign-in email not sent', error))
+  sendEmailTemplate('newSignIn', {
+    to: user.email,
+    locale: user.locale ?? 'en',
+    params: { ip, userAgent, retentionDays },
+  }).catch((error) => console.error('New sign-in email not sent', error))
 }
 
 export async function requireRecentAuth(event: RequestEvent) {

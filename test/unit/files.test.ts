@@ -353,7 +353,7 @@ describe('copyFile and deletePath', () => {
     await expect(copyFiles(event, 'u/123/dir', 'u/123/dir/sub')).rejects.toMatchObject({
       statusCode: 400,
     })
-    await expect(copyFiles(event, 'u/123', 'u/123/dir', true, true)).rejects.toMatchObject({
+    await expect(copyFiles(event, 'u/123', 'u/123/dir', { deleteSrc: true })).rejects.toMatchObject({
       statusCode: 400,
     })
     expect(await readdir(privatePath('u/123/dir'))).toEqual(['b.txt'])
@@ -370,7 +370,7 @@ describe('copyFile and deletePath', () => {
     await expect(copyFiles(event, 'u/123/a.txt', 'u/123/b.txt')).rejects.toMatchObject({
       statusCode: 413,
     })
-    await copyFiles(event, 'u/123/a.txt', 'u/123/b.txt', true, true)
+    await copyFiles(event, 'u/123/a.txt', 'u/123/b.txt', { deleteSrc: true })
     expect(await readFile(privatePath('u/123/b.txt'), 'utf8')).toBe('hello')
   })
 
@@ -507,7 +507,7 @@ describe('organization folders', () => {
 
   beforeEach(() => {
     session.user = { id: 'admin-1', role: 'admin' }
-    vi.stubGlobal('isOrganizationAdmin', async () => {
+    vi.stubGlobal('requireOrganizationAdmin', async () => {
       throw Object.assign(new Error('Insufficient permissions'), { statusCode: 403 })
     })
   })
@@ -565,7 +565,7 @@ describe('storage quota', () => {
     await expect(copyFiles(event, 'u/123/a.txt', 'u/123/copy.txt')).rejects.toMatchObject({
       statusCode: 413,
     })
-    await copyFiles(event, 'u/123/a.txt', 'u/123/moved.txt', true, true)
+    await copyFiles(event, 'u/123/a.txt', 'u/123/moved.txt', { deleteSrc: true })
     expect(await readdir(privatePath('u/123'))).toEqual(['moved.txt'])
   })
 })

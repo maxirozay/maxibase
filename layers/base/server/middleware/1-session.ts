@@ -1,4 +1,5 @@
 import { defineEventHandler, getCookie } from 'nuxt/server'
+import type { RequestEvent } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
   const existingToken = getCookie(event, 'refresh_token')
@@ -34,7 +35,7 @@ async function checkSession(
     (user.role || 'user') !== session.user!.role ||
     (user.email ?? undefined) !== session.user!.email
   ) {
-    const sessionData = await setSession(event, user, false)
+    const sessionData = await setSession(event, user, { refresh: false })
     session.user = sessionData?.user
   }
 }

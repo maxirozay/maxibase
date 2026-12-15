@@ -1,3 +1,4 @@
+import { createError, getRequestHeader } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 
 export function requireBodySize(event: RequestEvent, maxBytes: number) {
