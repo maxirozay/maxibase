@@ -220,7 +220,7 @@ describe('POST /api/auth/otp/get', () => {
     await requestHandler({
       body: { email, path: '/signin?goto=/%09/x#a', goto: '/files?a=1' },
     } as any)
-    const { magicLink } = (sendEmailTemplate.mock.calls[0] as any[])[2]
+    const { magicLink } = (sendEmailTemplate.mock.calls[0] as any[])[1].params
     const url = new URL(magicLink)
     expect(url.origin + url.pathname).toBe('https://app.test/signin')
     expect(url.searchParams.get('token')).toMatch(/^[\w-]{43}$/)
@@ -230,7 +230,7 @@ describe('POST /api/auth/otp/get', () => {
 
   it('falls back to the sign-in page for a path to another host', async () => {
     await requestHandler({ body: { email, path: '//evil.test/x' } } as any)
-    const { magicLink } = (sendEmailTemplate.mock.calls[0] as any[])[2]
+    const { magicLink } = (sendEmailTemplate.mock.calls[0] as any[])[1].params
     expect(new URL(magicLink).host).toBe('app.test')
   })
 })

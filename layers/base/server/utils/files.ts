@@ -601,7 +601,7 @@ async function folderSize(folder: string) {
   for (const isPrivate of [true, false]) {
     if (useS3() && !(isPrivate ? s3.privateBucket : s3.publicBucket)) continue
     const path = getSecurePath(folder, isPrivate)
-    const files = useS3() ? await listFromS3(path, isPrivate) : await listLocal(path, isPrivate)
+    const files = useS3() ? await listFromS3(path, { isPrivate }) : await listLocal(path, isPrivate)
     total += files.reduce((sum, file) => sum + file.size, 0)
   }
   return total

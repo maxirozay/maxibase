@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { resetTestState, session } from '../setup'
-import middleware from '../../layers/base/server/middleware/1.session'
+import middleware from '../../layers/base/server/middleware/1-session'
 
 const getTokenUser = vi.fn()
 const replaceUserSession = vi.fn(async () => {})
@@ -53,7 +53,9 @@ describe('session middleware', () => {
   it('applies a role change to the live session', async () => {
     getTokenUser.mockResolvedValue({ id: 'user-1', email: 'user@example.com', role: null })
     await run()
-    expect(setSession).toHaveBeenCalledWith(expect.anything(), expect.anything(), false)
+    expect(setSession).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+      refresh: false,
+    })
     expect(session.user).toMatchObject({ role: 'user' })
   })
 })

@@ -6,7 +6,11 @@ import { verifyOTP } from '#server-api/auth/otp/verify.post'
 
 const email = 'user@example.com'
 const setSession = vi.fn()
-const createAuth = vi.fn(async ({ email }: { email: string }) => ({ id: 'new', email }))
+const createAuthUser = vi.fn(async (_event: unknown, { email }: { email: string }) => ({
+  id: 'new',
+  email,
+  credentials: [],
+}))
 const redirect = vi.fn()
 let user: Record<string, any> | undefined
 
@@ -19,17 +23,14 @@ async function signIn() {
 beforeEach(() => {
   resetTestState()
   setSession.mockClear()
-  createAuth.mockClear()
+  createAuthUser.mockClear()
   redirect.mockClear()
   user = { id: '1', email, credentials: [] }
   vi.stubGlobal('setSession', setSession)
-  vi.stubGlobal('createAuth', createAuth)
+  vi.stubGlobal('createAuthUser', createAuthUser)
   vi.stubGlobal('sendRedirect', redirect)
   vi.stubGlobal('getSecondFactor', getSecondFactor)
-  vi.stubGlobal('getAuth', async () => {
-    if (!user) throw Object.assign(new Error('User not found'), { statusCode: 404 })
-    return user
-  })
+  vi.stubGlobal('findAuthUserByEmail', async () => user)
 })
 
 afterEach(() => vi.unstubAllGlobals())
@@ -72,11 +73,11 @@ describe('signInWithSSO', () => {
   it('creates an unknown user only when autoSignup is on', async () => {
     user = undefined
     await expect(signIn()).rejects.toMatchObject({ statusCode: 404 })
-    expect(createAuth).not.toHaveBeenCalled()
+    expect(createAuthUser).not.toHaveBeenCalled()
 
     setConfig({ autoSignup: true })
     await signIn()
-    expect(createAuth).toHaveBeenCalledOnce()
+    expect(createAuthUser).toHaveBeenCalledOnce()
     expect(setSession).toHaveBeenCalledOnce()
   })
 })

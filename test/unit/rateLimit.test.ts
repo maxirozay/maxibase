@@ -140,10 +140,10 @@ describe('enforceAccountLimit', () => {
   it('counts one account across every client and ignores case', async () => {
     const account = `user${routeId++}@example.com`
     for (let i = 0; i < 10; i++) {
-      await enforceAccountLimit({ ip: `198.51.100.${i}` } as any, 'password', account)
+      await enforceAccountLimit(ipEvent(`198.51.100.${i}`), 'password', account)
     }
     await expect(
-      enforceAccountLimit({ ip: '203.0.113.200' } as any, 'password', ` ${account.toUpperCase()}`),
+      enforceAccountLimit(ipEvent('203.0.113.200'), 'password', ` ${account.toUpperCase()}`),
     ).rejects.toMatchObject({ statusCode: 429 })
   })
 
