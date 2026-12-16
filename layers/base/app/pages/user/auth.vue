@@ -37,7 +37,8 @@ const newEmail = ref('')
 const emailCode = ref('')
 const emailCodeSent = ref(false)
 const { clear: clearSession } = useUserSession()
-const { $getLocale, $t } = useI18n()
+const { t, locale } = useI18n()
+const localePath = useLocalePath()
 
 const isMfaSetup = computed(() => user.value?.requiresMfaSetup === true)
 
@@ -82,7 +83,7 @@ async function registerPasskey() {
     if (isFirstFactor) await offerRecoveryCodes()
     if (isMfaSetup.value) {
       await fetchUserSession()
-      if (!user.value?.requiresMfaSetup) await navigateTo('/', { replace: true })
+      if (!user.value?.requiresMfaSetup) await navigateTo(localePath('/'), { replace: true })
     }
   } catch (e: any) {
     appStore.notify(e?.data?.message || e?.message, 'error')
@@ -120,7 +121,7 @@ async function requestEmailChange() {
   try {
     await $fetch('/api/auth/email/get', {
       method: 'POST',
-      body: { email: newEmail.value, locale: $getLocale() },
+      body: { email: newEmail.value, locale: locale.value },
     })
     emailCodeSent.value = true
   } catch (e: any) {
@@ -134,7 +135,7 @@ async function confirmEmailChange() {
     if (!(await checkAuth())) return
     await $fetch('/api/auth/email/verify', {
       method: 'POST',
-      body: { email: newEmail.value, otp: emailCode.value, locale: $getLocale() },
+      body: { email: newEmail.value, otp: emailCode.value, locale: locale.value },
     })
     await fetchUserSession()
     emailCodeSent.value = false
@@ -154,7 +155,7 @@ async function setPassword() {
     if (!(await checkAuth())) return
     await $fetch('/api/auth', {
       method: 'POST',
-      body: { password: password1.value, locale: $getLocale(), signOutOthers: signOutOthers.value },
+      body: { password: password1.value, locale: locale.value, signOutOthers: signOutOthers.value },
     })
     password1.value = ''
     password2.value = ''
@@ -209,7 +210,7 @@ async function confirmTOTP() {
     if (isFirstFactor) await offerRecoveryCodes()
     if (isMfaSetup.value) {
       await fetchUserSession()
-      if (!user.value?.requiresMfaSetup) await navigateTo('/', { replace: true })
+      if (!user.value?.requiresMfaSetup) await navigateTo(localePath('/'), { replace: true })
     }
   } catch (e: any) {
     appStore.notify(e?.data?.message || e?.message, 'error')
@@ -218,7 +219,7 @@ async function confirmTOTP() {
 
 async function disableTOTP() {
   try {
-    if (!(await appStore.confirm($t('disableTOTP') as string)) || !(await checkAuth())) return
+    if (!(await appStore.confirm(t('userAuth.disableTOTP'))) || !(await checkAuth())) return
     await $fetch('/api/auth/totp/disable', { method: 'POST' })
     TOTPCode.value = ''
     auth.value.hasTOTP = false
@@ -230,7 +231,7 @@ async function disableTOTP() {
 
 async function generateRecoveryCodes() {
   try {
-    if (auth.value.recoveryCodes && !(await appStore.confirm($t('replaceRecoveryCodes') as string)))
+    if (auth.value.recoveryCodes && !(await appStore.confirm(t('userAuth.replaceRecoveryCodes'))))
       return
     if (!(await checkAuth())) return
     const response = await $fetch<{ codes: string[] }>('/api/auth/recovery/generate', {
@@ -253,7 +254,7 @@ function closeRecoveryCodes() {
 // Resolves once the codes are closed, so the MFA setup redirect does not hide them
 async function offerRecoveryCodes() {
   if (auth.value.recoveryCodes) return
-  if (!(await appStore.confirm($t('offerRecoveryCodes') as string))) return
+  if (!(await appStore.confirm(t('userAuth.offerRecoveryCodes')))) return
   await generateRecoveryCodes()
   if (!recoveryCodes.value.length) return
   await new Promise<void>((resolve) => (recoveryCodesClosed = resolve))
@@ -268,7 +269,7 @@ async function deleteRefreshTokens() {
       method: 'DELETE',
     })
     await clearSession()
-    navigateTo('/')
+    navigateTo(localePath('/'))
   } catch (e: any) {
     appStore.notify(e?.data?.message || e?.message, 'error')
   } finally {
@@ -283,21 +284,21 @@ onMounted(getAuth)
   <div class="page">
     <template v-if="isMfaSetup">
       <div class="p2 my2 text-center">
-        <b>{{ $t('mfaRequired') }}</b>
-        <p class="m0">{{ $t('mfaRequiredDescription') }}</p>
+        <b>{{ $t('userAuth.mfaRequired') }}</b>
+        <p class="m0">{{ $t('userAuth.mfaRequiredDescription') }}</p>
       </div>
 
       <button
         class="w mb2"
         @click="registerPasskey"
       >
-        {{ $t('registerPasskey') }}
+        {{ $t('userAuth.registerPasskey') }}
       </button>
       <button
         class="w fg fg-border"
         @click="toggleTOTP"
       >
-        {{ $t('setupTotp') }}
+        {{ $t('userAuth.setupTotp') }}
       </button>
     </template>
 
@@ -318,7 +319,7 @@ onMounted(getAuth)
               />
               <button
                 class="flex-center fg"
-                :title="$t('changeEmail') as string"
+                :title="$t('userAuth.changeEmail') as string"
                 :disabled="isCurrentEmail"
                 type="submit"
               >
@@ -349,7 +350,9 @@ onMounted(getAuth)
                 maxlength="6"
                 required
               />
-              <p class="muted-text">{{ $t('emailChangeCodeSent', { email: newEmail }) }}</p>
+              <p class="muted-text">
+                {{ $t('userAuth.emailChangeCodeSent', { email: newEmail }) }}
+              </p>
               <div class="text-right">
                 <button
                   type="submit"
@@ -387,7 +390,7 @@ onMounted(getAuth)
               </button>
               <button
                 class="fg flex-center"
-                :title="$t('changePassword') as string"
+                :title="$t('userAuth.changePassword') as string"
                 type="submit"
                 :disabled="!isPasswordValid"
               >
@@ -395,7 +398,7 @@ onMounted(getAuth)
               </button>
             </div>
             <small class="warning-text">{{
-              $t('passwordPolicy', { count: passwordPolicy.min })
+              $t('userAuth.passwordPolicy', { count: passwordPolicy.min })
             }}</small>
           </label>
         </form>
@@ -442,7 +445,7 @@ onMounted(getAuth)
                   v-model="signOutOthers"
                   type="checkbox"
                 />
-                {{ $t('signOutOthers') }}
+                {{ $t('userAuth.signOutOthers') }}
               </label>
               <div class="text-right">
                 <button
@@ -458,7 +461,7 @@ onMounted(getAuth)
       </section>
 
       <section>
-        <h2>{{ $t('2fa') }}</h2>
+        <h2>{{ $t('userAuth.2fa') }}</h2>
         <h3 class="m0">Passkeys</h3>
         <form
           v-for="credential in auth?.credentials || []"
@@ -475,7 +478,7 @@ onMounted(getAuth)
               type="button"
               class="bg danger-text flex-center"
               :disabled="!canRemovePasskey"
-              :title="canRemovePasskey ? '' : ($t('lastFactor') as string)"
+              :title="canRemovePasskey ? '' : ($t('userAuth.lastFactor') as string)"
               @click="deletePasskey(credential.id)"
             >
               <Icon name="lucide:trash" />
@@ -488,42 +491,42 @@ onMounted(getAuth)
           :disabled="auth?.credentials.length >= 4"
           :title="
             auth?.credentials.length >= 4
-              ? ($t('passkeyLimit') as string)
-              : ($t('registerPasskey') as string)
+              ? ($t('userAuth.passkeyLimit') as string)
+              : ($t('userAuth.registerPasskey') as string)
           "
           @click="registerPasskey"
         >
-          {{ $t('registerPasskey') }}
+          {{ $t('userAuth.registerPasskey') }}
         </button>
 
-        <label for="totp">{{ $t('authenticatorApp') }}</label>
+        <label for="totp">{{ $t('userAuth.authenticatorApp') }}</label>
         <input
           type="checkbox"
           id="totp"
           class="ml1"
           :checked="!!auth?.hasTOTP"
           :disabled="!canDisableTOTP"
-          :title="canDisableTOTP ? '' : ($t('lastFactor') as string)"
+          :title="canDisableTOTP ? '' : ($t('userAuth.lastFactor') as string)"
           @click.prevent="toggleTOTP"
         />
 
-        <h3 class="mt2 mb0">{{ $t('recoveryCodes') }}</h3>
+        <h3 class="mt2 mb0">{{ $t('userAuth.recoveryCodes') }}</h3>
         <p class="muted-text mt0">
-          {{ $t('recoveryCodesDescription') }}
+          {{ $t('userAuth.recoveryCodesDescription') }}
           <span
             v-if="hasSecondFactor"
             :class="auth.recoveryCodes < 5 ? 'danger-text' : ''"
           >
-            {{ $t('recoveryCodesLeft', { count: auth.recoveryCodes }) }}
+            {{ $t('userAuth.recoveryCodesLeft', { count: auth.recoveryCodes }) }}
           </span>
         </p>
         <button
           class="flex"
           :disabled="!hasSecondFactor"
-          :title="hasSecondFactor ? '' : ($t('recoveryCodesRequireFactor') as string)"
+          :title="hasSecondFactor ? '' : ($t('userAuth.recoveryCodesRequireFactor') as string)"
           @click="generateRecoveryCodes"
         >
-          {{ $t('generateRecoveryCodes') }}
+          {{ $t('userAuth.generateRecoveryCodes') }}
         </button>
       </section>
       <div class="flex-row my3">
@@ -531,7 +534,7 @@ onMounted(getAuth)
           class="ml bg danger-text danger-border"
           @click="deleteRefreshTokens"
         >
-          {{ $t('deleteRefreshTokens') }}
+          {{ $t('userAuth.deleteRefreshTokens') }}
         </button>
       </div>
     </template>
@@ -544,7 +547,7 @@ onMounted(getAuth)
         class="p3"
         style="max-width: min(400px, 90vw)"
       >
-        <p class="mt0">{{ $t('recoveryCodesSave') }}</p>
+        <p class="mt0">{{ $t('userAuth.recoveryCodesSave') }}</p>
         <ul
           class="text-center p0"
           style="list-style: none; font-family: monospace; columns: 2"
@@ -567,7 +570,7 @@ onMounted(getAuth)
             class="ml"
             @click="closeRecoveryCodes"
           >
-            {{ $t('recoveryCodesSaved') }}
+            {{ $t('userAuth.recoveryCodesSaved') }}
           </button>
         </div>
       </div>
@@ -582,7 +585,7 @@ onMounted(getAuth)
         class="p3"
         style="max-width: min(400px, 90vw)"
       >
-        <p class="mt0">{{ $t('totpSecret') }}</p>
+        <p class="mt0">{{ $t('userAuth.totpSecret') }}</p>
         <div class="text-center">
           <canvas
             id="totp-qrcode"

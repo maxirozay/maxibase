@@ -1,22 +1,22 @@
 <script setup>
-const { $getLocales, $switchLocale, $getLocale } = useI18n()
+const { locales, locale, setLocale } = useI18n()
 </script>
 
 <template>
   <select
-    v-if="$getLocales().length > 1"
+    v-if="locales.length > 1"
     class="locales"
-    :aria-label="$tc('language', 2)"
-    :id="$tc('language', 2)"
-    @change="$switchLocale($event.target.value)"
+    :aria-label="$t('language', 2)"
+    :id="$t('language', 2)"
+    @change="setLocale($event.target.value)"
   >
     <option
-      v-for="locale in $getLocales()"
-      :key="locale.code"
-      :value="locale.code"
-      :selected="locale.code === $getLocale()"
+      v-for="item in locales"
+      :key="item.code"
+      :value="item.code"
+      :selected="item.code === locale"
     >
-      {{ locale.code.toUpperCase() }}
+      {{ item.code.toUpperCase() }}
     </option>
   </select>
 </template>

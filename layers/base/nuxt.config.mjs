@@ -120,10 +120,12 @@ export default {
     ],
   },
   i18n: {
-    locales: [{ code: 'en' }, { code: 'fr' }],
+    locales: [
+      { code: 'en', language: 'en', file: 'en.json' },
+      { code: 'fr', language: 'fr', file: 'fr.json' },
+    ],
     defaultLocale: 'en',
-    translationDir: 'locales',
-    localeCookie: 'user-locale',
+    strategy: 'prefix_except_default',
   },
   auth: {
     webAuthn: true,
@@ -135,7 +137,34 @@ export default {
     '@nuxt/icon',
     'nuxt-auth-utils',
     '@pinia/nuxt',
-    'nuxt-i18n-micro',
+    '@nuxtjs/i18n',
+    (_, nuxt) => {
+      // @nuxtjs/i18n doesn't apply route rules to the locale-prefixed routes: /fr/admin/**
+      // would lose the ssr, headers and appMiddleware of /admin/**. Copy each rule to them.
+      nuxt.hook('nitro:config', (nitroConfig) => {
+        const i18n = nuxt.options.i18n ?? {}
+        if (i18n.strategy === 'no_prefix') return
+        const only = i18n.bundle?.onlyLocales && [i18n.bundle.onlyLocales].flat()
+        const codes = [
+          ...new Set((i18n.locales ?? []).map((l) => (typeof l === 'string' ? l : l.code))),
+        ].filter((code) => !only || only.includes(code))
+        const prefixes =
+          (i18n.strategy ?? 'prefix_except_default') === 'prefix_except_default'
+            ? codes.filter((code) => code !== i18n.defaultLocale)
+            : codes
+        const rules = (nitroConfig.routeRules ??= {})
+        for (const [path, { redirect: _, ...rule }] of Object.entries(rules)) {
+          const first = path.split('/')[1] ?? ''
+          if (!path.startsWith('/') || first === 'api' || first.startsWith('_')) continue
+          if (codes.includes(first) || !Object.keys(rule).length) continue
+          for (const code of prefixes) {
+            const localized = `/${code}${path === '/' ? '' : path}`
+            // a rule written for the prefixed path wins over the copy
+            rules[localized] = { ...rule, ...rules[localized] }
+          }
+        }
+      })
+    },
     (_, nuxt) => {
       // #database/{name} is the project's server/database/{name}.ts, else the layer's default
       for (const name of ['db', 'relations', 'access']) {

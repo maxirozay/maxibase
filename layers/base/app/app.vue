@@ -1,11 +1,12 @@
 <script setup lang="ts">
 const config = useRuntimeConfig()
-const { $t } = useI18n()
+const { t } = useI18n()
+useHead(useLocaleHead())
 useSeoMeta({
   title: config.public.name,
   ogTitle: config.public.name,
-  description: $t('description') as string,
-  ogDescription: $t('description') as string,
+  description: () => t('description'),
+  ogDescription: () => t('description'),
 })
 
 const appStore = useAppStore()

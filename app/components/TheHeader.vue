@@ -5,7 +5,7 @@ const config = useRuntimeConfig()
 
 async function signout() {
   await clearSession()
-  await navigateTo('/signin')
+  await navigateTo(useLocalePath()('/signin'))
 }
 
 watch(
@@ -21,7 +21,7 @@ watch(
 
 <template>
   <nav class="p2 g2 fg">
-    <I18nLink
+    <NuxtLinkLocale
       :to="{ name: 'index' }"
       style="color: inherit"
     >
@@ -33,7 +33,7 @@ watch(
         style="display: block"
       />
       <span v-else>{{ config.public.name }}</span>
-    </I18nLink>
+    </NuxtLinkLocale>
     <input
       id="nav-toggle"
       type="checkbox"
@@ -51,13 +51,13 @@ watch(
           />
         </span>
         <div class="p2 g2">
-          <I18nLink :to="{ name: 'user-auth' }">{{ $t('authentication') }}</I18nLink>
-          <I18nLink
+          <NuxtLinkLocale :to="{ name: 'user-auth' }">{{ $t('authentication') }}</NuxtLinkLocale>
+          <NuxtLinkLocale
             v-if="user?.role === 'admin'"
             :to="{ name: 'admin-logs' }"
           >
             Logs
-          </I18nLink>
+          </NuxtLinkLocale>
           <button @click="signout">
             {{ $t('signout') }}
           </button>

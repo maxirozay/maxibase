@@ -3,7 +3,7 @@ import { WebAuthnAbortService } from '@simplewebauthn/browser'
 
 const emits = defineEmits(['authenticated', 'cancel'])
 const appStore = useAppStore()
-const { $t } = useI18n()
+const { t, locale } = useI18n()
 const { loggedIn, user, fetch: fetchUserSession } = useUserSession()
 const config = useRuntimeConfig()
 const route = useRoute()
@@ -43,7 +43,7 @@ async function requestOtp() {
       method: 'POST',
       body: {
         email: email.value,
-        locale: useI18n().$getLocale(),
+        locale: locale.value,
         goto: route.query.goto,
         path: route.path,
       },
@@ -106,7 +106,7 @@ async function signInWithRecoveryCode() {
       body: {
         email: email.value,
         code: recoveryCode.value,
-        locale: useI18n().$getLocale(),
+        locale: locale.value,
         ...firstFactor(),
       },
     })
@@ -214,7 +214,7 @@ async function pasteTo(field: keyof typeof pasteFields) {
     pasteFields[field].value = (await navigator.clipboard.readText()).trim()
     signIn()
   } catch (e) {
-    appStore.notify($t('authCheck.clipboardPermission') as string, 'error')
+    appStore.notify(t('authCheck.clipboardPermission'), 'error')
   }
 }
 
@@ -257,9 +257,7 @@ onBeforeUnmount(() => WebAuthnAbortService.cancelCeremony())
         />
         <div>
           <label for="password">
-            {{
-              options.hasPassword && !otpRequested ? $t('authCheck.password') : $t('authCheck.code')
-            }}
+            {{ options.hasPassword && !otpRequested ? $t('password') : $t('code') }}
           </label>
           <div class="group flex-row">
             <input

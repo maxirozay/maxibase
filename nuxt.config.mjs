@@ -44,14 +44,6 @@ export default {
       },
     },
   },
-  i18n: {
-    locales: [
-      { code: 'en', iso: 'en-US' },
-      { code: 'fr', iso: 'fr-FR' },
-    ],
-    defaultLocale: 'en',
-    translationDir: 'locales',
-  },
   css: ['~/assets/css/index.css'],
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },

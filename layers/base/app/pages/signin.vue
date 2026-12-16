@@ -1,7 +1,7 @@
 <script setup lang="ts">
-const { $t } = useI18n()
+const { t } = useI18n()
 const config = useRuntimeConfig()
-const pageTitle = computed(() => $t('title', { name: config.public.name }) as string)
+const pageTitle = computed(() => t('signin.title', { name: config.public.name }))
 useSeoMeta({
   title: pageTitle,
   ogTitle: pageTitle,
@@ -45,7 +45,7 @@ async function signInAnonymously() {
     class="absolute top w p2 flex-row flex-center"
     style="z-index: 99999"
   >
-    <I18nLink
+    <NuxtLinkLocale
       :to="{ name: 'index' }"
       style="color: var(--g-bg-contrast)"
     >
@@ -57,7 +57,7 @@ async function signInAnonymously() {
         style="display: block"
       />
       <span v-else>{{ config.public.name }}</span>
-    </I18nLink>
+    </NuxtLinkLocale>
     <LocaleSwitcher class="ml" />
   </div>
   <AuthCheck @authenticated="navigateTo(safePath(route.query.goto), { replace: true })">
@@ -78,7 +78,7 @@ async function signInAnonymously() {
             src="/images/auth/microsoft.svg"
             alt=""
           />
-          {{ $t('continueWith') }} Microsoft
+          {{ $t('signin.continueWith') }} Microsoft
         </a>
         <button
           v-if="config.public.anonymousSignup"
@@ -94,7 +94,7 @@ async function signInAnonymously() {
           :disabled="appStore.isLoading"
           @click="signInAnonymously"
         >
-          {{ $t('continueAsGuest') }}
+          {{ $t('signin.continueAsGuest') }}
         </button>
       </div>
       <p
@@ -102,23 +102,23 @@ async function signInAnonymously() {
         class="text-center muted-text mt2 mb0"
         style="font-size: 12px"
       >
-        {{ $t('legal.accept') }}
+        {{ $t('signin.legal.accept') }}
         <a
           v-if="config.public.legal.termsUrl"
           :href="config.public.legal.termsUrl"
           target="_blank"
           rel="noopener"
-          >{{ $t('legal.terms') }}</a
+          >{{ $t('signin.legal.terms') }}</a
         >
         <template v-if="config.public.legal.termsUrl && config.public.legal.privacyUrl">
-          {{ ` ${$t('legal.and')} ` }}
+          {{ ` ${$t('signin.legal.and')} ` }}
         </template>
         <a
           v-if="config.public.legal.privacyUrl"
           :href="config.public.legal.privacyUrl"
           target="_blank"
           rel="noopener"
-          >{{ $t('legal.privacy') }}</a
+          >{{ $t('signin.legal.privacy') }}</a
         >.
       </p>
     </template>
