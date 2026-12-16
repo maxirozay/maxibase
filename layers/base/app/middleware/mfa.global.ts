@@ -4,5 +4,5 @@ export default defineNuxtRouteMiddleware((to) => {
   if (!loggedIn.value || !user.value?.requiresMfaSetup) return
   if (to.path.endsWith('/user/auth')) return
 
-  return navigateTo('/user/auth', { replace: true })
+  return navigateTo(useLocalePath()('/user/auth'), { replace: true })
 })

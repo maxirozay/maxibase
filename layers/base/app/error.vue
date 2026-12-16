@@ -22,7 +22,7 @@ if (import.meta.client && !isClientError) {
   <NuxtLayout name="default">
     <div class="text-center flex-center flex-column m3 g3">
       <h1 class="mt0">{{ error.message }}</h1>
-      <NuxtLink to="/">Go back home</NuxtLink>
+      <NuxtLinkLocale to="/">Go back home</NuxtLinkLocale>
     </div>
   </NuxtLayout>
 </template>

@@ -212,8 +212,7 @@ export default defineNuxtConfig({
 | Path                   | Role                                                                                                             |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `layers/base`          | the layer itself: pages, components, API routes, utils, shared types. Not meant to be edited                     |
-| `nuxt.config.mjs`      | default route rules, rate limits, i18n and head config. Your config overrides it                                 |
-| `locales`              | default translations. Your `locales` files are merged on top, key by key                                         |
+| `nuxt.config.mjs`      | default route rules, rate limits and head config. Your config overrides it                                       |
 | `server/assets/emails` | default email templates. A template in your `server/assets/emails` replaces the package's one with the same path |
 | `scripts`              | deploy, rollback and DB scripts, run from `node_modules` (see `package.json` below)                              |
 | `docker`               | default `Dockerfile` and `compose.yaml` for `pnpm prod`, used when your project has none                         |
@@ -221,10 +220,26 @@ export default defineNuxtConfig({
 New translations, templates and config defaults in a new version reach every project with
 `pnpm update maxibase`, without copying anything.
 
-To keep a single language, disable the other one in your config:
+Translations use [@nuxtjs/i18n](https://i18n.nuxtjs.org). The layer's are in
+`layers/base/i18n/locales`. To change or add keys, put only those in your `i18n/locales/{lang}.json`
+and declare the files, they are merged on top of the layer's, key by key:
 
 ```ts
-i18n: { locales: [{ code: 'fr' }, { code: 'en', disabled: true }], defaultLocale: 'fr' }
+i18n: {
+  locales: [
+    { code: 'en', language: 'en', file: 'en.json' },
+    { code: 'fr', language: 'fr', file: 'fr.json' },
+  ]
+}
+```
+
+Repeat `language`: a locale declared without it erases the layer's, and the pages lose their `lang`,
+`hreflang` and `og:locale`.
+
+To keep a single language, list only it in your config:
+
+```ts
+i18n: { defaultLocale: 'fr', bundle: { onlyLocales: ['fr'] } }
 ```
 
 ### Starting a project
@@ -254,7 +269,7 @@ And only if you need them:
 Organizations come as a set: the `organizations` and `organization_members` tables in `schema.ts`,
 `relations.ts`, `access.ts` and `server/utils/organizations.ts`. Keep all of them or none.
 
-Don't copy `locales`, `server/assets/emails`, `scripts` or `docker`, they ship with the package. A
+Don't copy `server/assets/emails`, `scripts` or `docker`, they ship with the package. A
 copied translation or email template replaces the package's one and stops receiving its updates,
 so copy only the keys or templates you change. `layers`, `test`, `vitest.config.ts`, `remote-db`
 and `.github` are for this repo only (the CI runs scripts a project's `package.json` doesn't have).

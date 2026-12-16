@@ -246,6 +246,79 @@ With S3 configured, `uploadFiles` uploads straight from the browser to the bucke
 URLs. The bucket needs CORS rules allowing your site, see the README. To keep uploading through
 your server, set `NUXT_PUBLIC_FILES_PRESIGN=false`.
 
+## Translations: @nuxtjs/i18n
+
+The layer uses `@nuxtjs/i18n` instead of `nuxt-i18n-micro`. Remove `nuxt-i18n-micro` from your
+`package.json` if you added it.
+
+### Files
+
+Your translations move from `locales/` to `i18n/locales/`, one file per language. Merge each
+`locales/pages/{page}/{lang}.json` into `i18n/locales/{lang}.json`: page files no longer load on their
+own, a language loads all its keys at once. Then declare your files in your config:
+
+```ts
+i18n: {
+  locales: [
+    { code: 'en', language: 'en', file: 'en.json' },
+    { code: 'fr', language: 'fr', file: 'fr.json' },
+  ],
+}
+```
+
+Repeat `language`: a locale declared without it erases the layer's, and the pages lose their `lang`,
+`hreflang` and `og:locale`.
+
+They are still merged on top of the layer's, key by key, nested keys included. For a language the
+layer doesn't ship, your file needs all the layer's keys too, see
+`node_modules/maxibase/layers/base/i18n/locales/en.json`.
+
+The layer's page keys are grouped by page, so that a key of yours with the same name, like `title`,
+doesn't replace one of the layer's pages. To override one, nest it under its group:
+
+| v1                                           | v2                              |
+| -------------------------------------------- | ------------------------------- |
+| `locales/pages/signin/{lang}.json`, `title`  | `signin.title`                  |
+| `locales/pages/user-auth/{lang}.json`, `2fa` | `userAuth.2fa`                  |
+| `authCheck.code`, `authCheck.password`       | `code`, `password`, shared ones |
+
+`codeInvalid` is removed, nothing used it.
+
+### Config
+
+| v1                               | v2                                                       |
+| -------------------------------- | -------------------------------------------------------- |
+| `{ code: 'en', disabled: true }` | `bundle: { onlyLocales: ['fr'] }`, the languages to keep |
+| `{ code: 'fr', iso: 'fr-FR' }`   | `{ code: 'fr', language: 'fr' }`                         |
+| `localeCookie: 'user-locale'`    | `detectBrowserLanguage: { cookieKey: 'user-locale' }`    |
+| `translationDir: 'locales'`      | removed, files are in `i18n/locales`                     |
+
+The browser language is detected on the first visit to `/` only, then the cookie keeps the choice.
+Route rules still apply to the prefixed routes: `/admin/**` also covers `/fr/admin/**`.
+
+Set `NUXT_PUBLIC_I18N_BASE_URL` to your site URL, like `NUXT_PUBLIC_URL`. Without it the links
+between languages for search engines (`hreflang`) are relative and the console warns.
+
+### Code
+
+| v1                                         | v2                                                        |
+| ------------------------------------------ | --------------------------------------------------------- |
+| `const { $t } = useI18n()`                 | `const { t } = useI18n()`, `$t` stays global in templates |
+| `$getLocale()`                             | `locale.value`, from `useI18n()`                          |
+| `$getLocales()`                            | `locales.value`, from `useI18n()`                         |
+| `$switchLocale(code)`                      | `setLocale(code)`, from `useI18n()`                       |
+| `$tc(key, count)`                          | `$t(key, count)`                                          |
+| `$tn(number)`, `$td(date)`                 | `$n(number)`, `$d(date)`                                  |
+| `<I18nLink :to="{ name: 'index' }">`       | `<NuxtLinkLocale :to="{ name: 'index' }">`                |
+| `navigateTo('/signin')`                    | `navigateTo(useLocalePath()('/signin'))`                  |
+| `to.name === 'signin'`                     | `useRouteBaseName()(to) === 'signin'`                     |
+| `useI18n()` outside setup, in a util       | `useNuxtApp().$i18n`                                      |
+| `useLocaleServerMiddleware(event).current` | `getRequestLocale(event)`, from the layer                 |
+
+Route names carry the language, `index___en`: a `NuxtLink` to `{ name: 'index' }` no longer
+resolves, use `NuxtLinkLocale`. A plain path without the prefix opens the default language. Update
+your copy of `app/components/TheHeader.vue`, it used `I18nLink`.
+
 ## Other changes
 
 - Changing a password writes a `security` log and emails the user the new `passwordChanged`

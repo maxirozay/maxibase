@@ -68,9 +68,7 @@ export async function createAuthUser(event: RequestEvent, { email }: { email?: s
     .insert(authUsers)
     .values({
       email: email?.trim().toLowerCase(),
-      // typed for h3 v1's event, Nuxt's Nitro v2 compatibility runs it on this one
-      locale: useLocaleServerMiddleware(event as Parameters<typeof useLocaleServerMiddleware>[0])
-        .current,
+      locale: getRequestLocale(event),
     })
     .returning()
   if (!insertedUsers[0]) {

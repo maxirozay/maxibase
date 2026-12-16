@@ -2,9 +2,11 @@ export default defineNuxtRouteMiddleware((to) => {
   const { loggedIn } = useUserSession()
 
   if (!loggedIn.value) {
-    if (String(to.name)?.endsWith('signin')) return
+    if (useRouteBaseName()(to) === 'signin') return
+    // to.fullPath keeps the locale prefix, the sign-in page stays in the same language
     const redirectUrl =
-      '/signin' + (to.fullPath !== '/' ? '?goto=' + encodeURIComponent(to.fullPath) : '')
+      useLocalePath()('/signin') +
+      (to.fullPath !== '/' ? '?goto=' + encodeURIComponent(to.fullPath) : '')
     return navigateTo(redirectUrl, { replace: true })
   }
 })
