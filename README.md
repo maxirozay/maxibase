@@ -127,7 +127,7 @@ In a project that uses the layer, these scripts run from the package, see [Scrip
 ### Run one instance
 
 Rate limit counters and the `auth` storage that holds OTPs and email-change codes both
-live in the process memory (`nitro.storage.auth` is the `memory` driver). A second
+live in the process memory (`nitro.kv.auth` is the `lru-cache` driver). A second
 container, or node in cluster mode, gets its own copy: rate limits are multiplied by the
 number of instances, and an OTP verified on the instance that did not issue it fails.
 
@@ -304,7 +304,7 @@ A project's `package.json` looks like this. Add any package your own files impor
   "dependencies": {
     "drizzle-orm": "1.0.0-rc.5",
     "goku-css": "^9.0.8",
-    "maxibase": "^1.0.0",
+    "maxibase": "^2.0.0",
     "nuxt": "^4.6.0",
     "vue": "^3.5.44",
     "vue-router": "^5.4.0"
