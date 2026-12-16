@@ -353,9 +353,11 @@ describe('copyFile and deletePath', () => {
     await expect(copyFiles(event, 'u/123/dir', 'u/123/dir/sub')).rejects.toMatchObject({
       statusCode: 400,
     })
-    await expect(copyFiles(event, 'u/123', 'u/123/dir', { deleteSrc: true })).rejects.toMatchObject({
-      statusCode: 400,
-    })
+    await expect(copyFiles(event, 'u/123', 'u/123/dir', { deleteSrc: true })).rejects.toMatchObject(
+      {
+        statusCode: 400,
+      },
+    )
     expect(await readdir(privatePath('u/123/dir'))).toEqual(['b.txt'])
   })
 

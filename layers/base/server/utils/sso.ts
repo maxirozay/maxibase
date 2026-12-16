@@ -19,7 +19,11 @@ export async function signInWithSSO(event: RequestEvent, email: string) {
   return sendRedirect(event, '/')
 }
 
-async function redirectToSecondFactor(event: RequestEvent, email: string, factor: 'TOTP' | 'Passkey') {
+async function redirectToSecondFactor(
+  event: RequestEvent,
+  email: string,
+  factor: 'TOTP' | 'Passkey',
+) {
   // Not in the URL, so a crafted link cannot sign someone in to another account
   setCookie(event, 'sso_email', email, {
     secure: true,

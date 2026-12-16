@@ -1,10 +1,4 @@
-import {
-  createError,
-  defineEventHandler,
-  getQuery,
-  sendRedirect,
-  useRuntimeConfig,
-} from 'nuxt/server'
+import { createError, defineEventHandler, getQuery } from 'nuxt/server'
 import type { RequestEvent } from 'nuxt/server'
 
 const scope = ['openid', 'email', 'User.Read']

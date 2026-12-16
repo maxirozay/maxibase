@@ -180,7 +180,11 @@ async function logAdminSignIn(event: RequestEvent, user: SessionUser) {
     .select({ id: authLogs.id })
     .from(authLogs)
     .where(
-      and(eq(authLogs.userId, user.id), eq(authLogs.summary, 'Admin signed in'), eq(authLogs.ipAddress, ip)),
+      and(
+        eq(authLogs.userId, user.id),
+        eq(authLogs.summary, 'Admin signed in'),
+        eq(authLogs.ipAddress, ip),
+      ),
     )
     .limit(1)
   await log('Admin signed in', { type: 'security', event })
@@ -284,7 +288,10 @@ async function warnInactiveUsers(retentionDays: number, warningDays: number) {
       and(
         lt(authUsers.lastActiveOn, sql`current_date - ${warnAfterDays}::int`),
         isNotNull(authUsers.email),
-        or(isNull(authUsers.deletionWarnedOn), lte(authUsers.deletionWarnedOn, authUsers.lastActiveOn)),
+        or(
+          isNull(authUsers.deletionWarnedOn),
+          lte(authUsers.deletionWarnedOn, authUsers.lastActiveOn),
+        ),
       ),
     )
 
@@ -431,6 +438,9 @@ export async function revokeOtherUserTokens(event: RequestEvent, userId: string)
   await db
     .delete(authRefreshTokens)
     .where(
-      and(eq(authRefreshTokens.userId, userId), ne(authRefreshTokens.token, hashRefreshToken(current))),
+      and(
+        eq(authRefreshTokens.userId, userId),
+        ne(authRefreshTokens.token, hashRefreshToken(current)),
+      ),
     )
 }
