@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import QRCode from 'qrcode'
+import { sendSignal } from '@simplewebauthn/browser'
 
 definePageMeta({
   middleware: ['authenticated'],
@@ -110,6 +111,12 @@ async function deletePasskey(credentialId: string) {
       method: 'DELETE',
       body: { credentialId },
     })
+    // asks the password manager to drop the passkey, the server has forgotten it
+    sendSignal({
+      signalName: 'unknownCredential',
+      rpID: location.hostname,
+      credentialID: credentialId,
+    }).catch(() => {})
     await getAuth()
     appStore.notify('deleted', 'success')
   } catch (e: any) {
