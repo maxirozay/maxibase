@@ -290,7 +290,9 @@ for each in `layers/base/server/database/defaults`: no relations of your own, an
 the user's own folder `u/{id}` or to admins. Add the file to replace the default, then restart the
 dev server. The migrate script is in the package too, see `db:migrate` below.
 
-A project's `package.json` looks like this. Add any package your own files import: pnpm only lets a project import its direct dependencies.
+A project's `package.json` looks like this. `nuxt`, `nitro`, `drizzle-orm`, `lru-cache`, `vue` and
+`vue-router` are peer dependencies of the layer, keep them all. Add any package your own files
+import: pnpm only lets a project import its direct dependencies.
 
 ```json
 {
@@ -317,21 +319,23 @@ A project's `package.json` looks like this. Add any package your own files impor
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
-    "drizzle-orm": "1.0.0-rc.5",
-    "goku-css": "^9.0.8",
+    "drizzle-orm": "1.0.0-rc.6",
+    "goku-css": "^9.0.9",
+    "lru-cache": "^11.6.0",
     "maxibase": "^2.0.0",
-    "nuxt": "^4.6.0",
-    "vue": "^3.5.44",
-    "vue-router": "^5.4.0"
+    "nitro": "3.0.261211-rc",
+    "nuxt": "^5.0.0-alpha.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "drizzle-kit": "1.0.0-rc.5",
+    "drizzle-kit": "1.0.0-rc.6",
     "drizzle-seed": "1.0.0-rc.5",
-    "oxfmt": "^0.72.0",
-    "oxlint": "^1.87.0",
-    "typescript": "^5.9.3",
-    "vue-tsc": "^3.3.12"
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.4.2"
   }
 }
 ```

@@ -10,9 +10,11 @@ same, `pnpm db:generate` produces nothing.
 Add `vue` and `vue-router` to your `dependencies`. Nitro v3 bundles every dependency into the
 server and no longer finds them through Nuxt's.
 
-`nuxt` (`^5.0.0-0`), `drizzle-orm` (`^1.0.0-rc.6`), `nitro`, `vue` and `vue-router` are now
-peer dependencies of the layer: it uses your copies instead of shipping its own, so keep all five
-in your `package.json`. Install the `nitro` version your Nuxt release expects.
+`nuxt` (`^5.0.0-0`), `drizzle-orm` (`^1.0.0-rc.6`), `nitro`, `lru-cache` (`^11.2.6`), `vue` and
+`vue-router` are now peer dependencies of the layer: it uses your copies instead of shipping its
+own, so keep all six in your `package.json`. Install the `nitro` version your Nuxt release expects.
+Nitro loads `lru-cache` from your project for the layer's `auth` storage, `nuxt prepare` fails
+without it.
 
 Sessions are sealed with `NUXT_APP_SECRET`, `NUXT_SESSION_PASSWORD` is no longer read. Set it in
 every env file (`openssl rand -base64 32`). The session cookies of v1 can't be opened anymore, but a
