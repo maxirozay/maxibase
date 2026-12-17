@@ -480,6 +480,8 @@ onMounted(getAuth)
               type="text"
               v-model="credential.name"
               maxlength="32"
+              name="passkey-name"
+              autocomplete="off"
             />
             <button
               type="button"
