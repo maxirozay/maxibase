@@ -83,7 +83,7 @@ async function registerPasskey() {
     if (isFirstFactor) await offerRecoveryCodes()
     if (isMfaSetup.value) {
       await fetchUserSession()
-      if (!user.value?.requiresMfaSetup) await navigateTo(localePath('/'), { replace: true })
+      if (!user.value?.requiresMfaSetup) await navigateTo(localePath('index'), { replace: true })
     }
   } catch (e: any) {
     appStore.notify(e?.data?.message || e?.message, 'error')
@@ -210,7 +210,7 @@ async function confirmTOTP() {
     if (isFirstFactor) await offerRecoveryCodes()
     if (isMfaSetup.value) {
       await fetchUserSession()
-      if (!user.value?.requiresMfaSetup) await navigateTo(localePath('/'), { replace: true })
+      if (!user.value?.requiresMfaSetup) await navigateTo(localePath('index'), { replace: true })
     }
   } catch (e: any) {
     appStore.notify(e?.data?.message || e?.message, 'error')
@@ -269,7 +269,7 @@ async function deleteRefreshTokens() {
       method: 'DELETE',
     })
     await clearSession()
-    navigateTo(localePath('/'))
+    navigateTo(localePath('index'))
   } catch (e: any) {
     appStore.notify(e?.data?.message || e?.message, 'error')
   } finally {

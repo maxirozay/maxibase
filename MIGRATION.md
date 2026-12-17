@@ -10,9 +10,9 @@ same, `pnpm db:generate` produces nothing.
 Add `vue` and `vue-router` to your `dependencies`. Nitro v3 bundles every dependency into the
 server and no longer finds them through Nuxt's.
 
-`nuxt` (`^5.0.0-0`), `drizzle-orm` (`^1.0.0-rc.5`), `vue` and `vue-router` are now peer
-dependencies of the layer: it uses your copies instead of shipping its own, so keep all four in
-your `package.json`.
+`nuxt` (`^5.0.0-0`), `drizzle-orm` (`^1.0.0-rc.6`), `nitro`, `vue` and `vue-router` are now
+peer dependencies of the layer: it uses your copies instead of shipping its own, so keep all five
+in your `package.json`. Install the `nitro` version your Nuxt release expects.
 
 Sessions are sealed with `NUXT_APP_SECRET`, `NUXT_SESSION_PASSWORD` is no longer read. Set it in
 every env file (`openssl rand -base64 32`). The session cookies of v1 can't be opened anymore, but a
@@ -65,10 +65,10 @@ would be the string `"false"`, which is truthy. The layer parses them back on st
 `false` as booleans and numbers as numbers, for your own runtime config keys too. A value that only
 looks like a number, such as `007` or a long numeric id, stays a string.
 
-## Drizzle 1.0.0-rc.5
+## Drizzle 1.0.0-rc.6
 
-The layer uses `drizzle-orm` `1.0.0-rc.5`. Set `drizzle-orm`, `drizzle-kit` and `drizzle-seed` to
-`1.0.0-rc.5` in your `package.json`.
+The layer uses `drizzle-orm` `1.0.0-rc.6`. Set `drizzle-orm` and `drizzle-kit` to `1.0.0-rc.6` and
+`drizzle-seed` to `1.0.0-rc.5` (no rc.6 release yet) in your `package.json`.
 
 drizzle-kit now stores snapshots in a new format and refuses to generate against the old ones.
 Upgrade your migrations folder once, it rewrites the `snapshot.json` files and leaves the
@@ -90,8 +90,9 @@ await db.query.authLogs.findMany({ where: { type: type ?? EmptyFilter } })
 A relation filter that is an empty object (`where: { posts: {} }`) is now skipped. Use
 `posts: true` for "has at least one".
 
-See the [rc.4](https://github.com/drizzle-team/drizzle-orm/releases/tag/v1.0.0-rc.4) and
-[rc.5](https://github.com/drizzle-team/drizzle-orm/releases/tag/v1.0.0-rc.5) release notes for the
+See the [rc.4](https://github.com/drizzle-team/drizzle-orm/releases/tag/v1.0.0-rc.4),
+[rc.5](https://github.com/drizzle-team/drizzle-orm/releases/tag/v1.0.0-rc.5) and
+[rc.6](https://github.com/drizzle-team/drizzle-orm/releases/tag/v1.0.0-rc.6) release notes for the
 rest, mostly other drivers and dialects.
 
 ## Database tables
