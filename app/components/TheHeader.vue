@@ -5,7 +5,7 @@ const config = useRuntimeConfig()
 
 async function signout() {
   await clearSession()
-  await navigateTo(useLocalePath()('/signin'))
+  await navigateTo(useLocalePath()('signin'))
 }
 
 watch(
