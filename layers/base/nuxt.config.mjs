@@ -173,6 +173,11 @@ export default {
     optimizeDeps: {
       include: ['qrcode'],
     },
+    environments: {
+      // in dev the server imports dependencies from node_modules: the `module` entry of
+      // @aws-sdk/* is ESM without file extensions, which Node can't load
+      nitro: { resolve: { mainFields: ['main'] } },
+    },
   },
   hooks: {
     'prepare:types': ({ references, sharedReferences, nodeReferences }) => {
