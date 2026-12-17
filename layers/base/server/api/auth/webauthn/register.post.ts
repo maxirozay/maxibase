@@ -1,21 +1,9 @@
 import { createError, defineEventHandler } from 'nuxt/server'
-import { useKV } from 'nitro/kv'
 import { z } from 'zod'
 import { authCredentials } from '#server/database/schema'
 
 const registerHandler = defineWebAuthnRegisterEventHandler({
-  async storeChallenge(event, challenge, attemptId) {
-    await useKV('auth').setItem(`attempt:${attemptId}`, challenge)
-  },
-  async getChallenge(event, attemptId) {
-    const challenge = await useKV('auth').getItem(`attempt:${attemptId}`)
-
-    await useKV('auth').removeItem(`attempt:${attemptId}`)
-
-    if (!challenge) throw createError({ status: 400, message: 'Challenge expired' })
-
-    return challenge as string
-  },
+  ...webAuthnChallengeStore,
   async getOptions(event) {
     const user = await requireAuthUser(event)
     return {
@@ -50,7 +38,7 @@ const registerHandler = defineWebAuthnRegisterEventHandler({
       publicKey: credential.publicKey,
       counter: credential.counter,
       backedUp: credential.backedUp,
-      transports: credential.transports as any[],
+      transports: credential.transports ?? [],
     })
     await setSession(event, session.user, { refresh: false }) // refresh requiresMfaSetup
   },
