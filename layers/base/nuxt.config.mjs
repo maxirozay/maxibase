@@ -142,23 +142,14 @@ export default {
       // @nuxtjs/i18n doesn't apply route rules to the locale-prefixed routes: /fr/admin/**
       // would lose the ssr, headers and appMiddleware of /admin/**. Copy each rule to them.
       nuxt.hook('nitro:config', (nitroConfig) => {
-        const i18n = nuxt.options.i18n ?? {}
-        if (i18n.strategy === 'no_prefix') return
-        const only = i18n.bundle?.onlyLocales && [i18n.bundle.onlyLocales].flat()
-        const codes = [
-          ...new Set((i18n.locales ?? []).map((l) => (typeof l === 'string' ? l : l.code))),
-        ].filter((code) => !only || only.includes(code))
-        const prefixes =
-          (i18n.strategy ?? 'prefix_except_default') === 'prefix_except_default'
-            ? codes.filter((code) => code !== i18n.defaultLocale)
-            : codes
+        const { strategy, locales = [] } = nuxt.options.i18n ?? {}
+        if (strategy === 'no_prefix') return
         const rules = (nitroConfig.routeRules ??= {})
+        // a redirect target is in one language, so it is not copied
         for (const [path, { redirect: _, ...rule }] of Object.entries(rules)) {
-          const first = path.split('/')[1] ?? ''
-          if (!path.startsWith('/') || first === 'api' || first.startsWith('_')) continue
-          if (codes.includes(first) || !Object.keys(rule).length) continue
-          for (const code of prefixes) {
-            const localized = `/${code}${path === '/' ? '' : path}`
+          if (path.startsWith('/api/')) continue
+          for (const locale of locales) {
+            const localized = `/${locale.code ?? locale}${path === '/' ? '' : path}`
             // a rule written for the prefixed path wins over the copy
             rules[localized] = { ...rule, ...rules[localized] }
           }
