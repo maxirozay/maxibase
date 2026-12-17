@@ -205,9 +205,6 @@ importers:
       goku-css:
         specifier: ^9.0.9
         version: 9.0.9
-      lru-cache:
-        specifier: ^11.6.0
-        version: 11.6.0
       mime:
         specifier: ^4.1.2
         version: 4.1.2
@@ -242,6 +239,9 @@ importers:
       drizzle-seed:
         specifier: 1.0.0-rc.5
         version: 1.0.0-rc.5(drizzle-orm@1.0.0-rc.6(@types/pg@8.23.1)(pg@8.23.1)(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7))
+      lru-cache:
+        specifier: ^11.6.0
+        version: 11.6.0
       maxibase:
         specifier: link:.
         version: 'link:'
