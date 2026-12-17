@@ -1,21 +1,9 @@
 import { createError } from 'nuxt/server'
-import { useKV } from 'nitro/kv'
 import { eq } from 'drizzle-orm'
 import { authUsers, authCredentials } from '#server/database/schema'
 
 export default defineWebAuthnAuthenticateEventHandler({
-  async storeChallenge(event, challenge, attemptId) {
-    await useKV('auth').setItem(`attempt:${attemptId}`, challenge)
-  },
-  async getChallenge(event, attemptId) {
-    const challenge = await useKV('auth').getItem(`attempt:${attemptId}`)
-
-    await useKV('auth').removeItem(`attempt:${attemptId}`)
-
-    if (!challenge) throw createError({ status: 400, message: 'Challenge expired' })
-
-    return challenge as string
-  },
+  ...webAuthnChallengeStore,
   async getOptions(event, body) {
     if (!body?.userName) return { userVerification: 'required' }
     const user = await findAuthUserByEmail(body.userName)
@@ -25,7 +13,7 @@ export default defineWebAuthnAuthenticateEventHandler({
     const user = await findAuthUserByEmail(userName, { withCredentials: true })
     return (user?.credentials ?? []).map(({ id, transports }) => ({
       id,
-      transports: transports as any,
+      transports,
     }))
   },
   async getCredential(event, credentialId) {
@@ -36,7 +24,7 @@ export default defineWebAuthnAuthenticateEventHandler({
     })
 
     if (!credential) throw createError({ status: 400, message: 'Credential not found' })
-    return credential as any
+    return credential
   },
   async onSuccess(event, { credential, authenticationInfo }) {
     const user = await db

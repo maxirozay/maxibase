@@ -1,4 +1,3 @@
-import type { WebAuthnCredential } from '#auth-utils'
 import {
   snakeCase,
   text,
@@ -48,7 +47,7 @@ export const authCredentials = authSchema.table(
     publicKey: text().notNull(),
     counter: integer().notNull(),
     backedUp: boolean().notNull(),
-    transports: text().array().notNull().$type<WebAuthnCredential['transports']>(),
+    transports: text().array().notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.id] })],
 )
