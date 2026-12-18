@@ -55,8 +55,21 @@ import { createError, defineEventHandler, readValidatedBody, useRuntimeConfig } 
 | `event.node.req.headers['user-agent']`       | `event.req.headers.get('user-agent')`             |
 | `createError({ statusCode, statusMessage })` | `createError({ status, statusText })`             |
 | `error.statusCode`                           | `error.status`                                    |
+| `defineCachedEventHandler`                   | `defineCachedHandler` from `nitro/cache`          |
+| `defineCachedFunction`                       | `defineCachedFunction` from `nitro/cache`         |
+| `getValidatedRouterParams`                   | `getValidatedRouterParams` from `nitro/h3`        |
 
-`getRouterParam` returns the parameter still URL-encoded, pass `{ decode: true }` to decode it.
+`getRouterParam` and `getValidatedRouterParams` return the parameter still URL-encoded, pass
+`{ decode: true }` to decode it.
+
+Nitro v3 has no global `$fetch` in server code: a handler that calls it without importing it can
+fail with `$fetch is not defined`. Call your own routes with `serverFetch(event, path)` from
+`nuxt/server`. For other URLs, use `fetch`, or add `ofetch` to your `dependencies` (the version your
+Nuxt release uses) and import it:
+
+```ts
+import { $fetch } from 'ofetch'
+```
 
 The layer's utils take a `RequestEvent` instead of an `H3Event`.
 
@@ -321,6 +334,13 @@ between languages for search engines (`hreflang`) are relative and the console w
 Route names carry the language, `index___en`: a `NuxtLink` to `{ name: 'index' }` no longer
 resolves, use `NuxtLinkLocale`. A plain path without the prefix opens the default language. Update
 your copy of `app/components/TheHeader.vue`, it used `I18nLink`.
+
+## Deploy scripts
+
+The deploy scripts read the SSH key from `SSH_KEY`, not `SSH_KEY_NAME`: rename it in your `.env`.
+Otherwise ssh only tries its default keys, and the deploy usually fails with `Permission denied`.
+`SSH_KEY` takes a file name in `~/.ssh` as before, a path starting with `~/` or `/`, or nothing to
+rely on ssh-agent, `~/.ssh/config` or Tailscale SSH.
 
 ## Other changes
 
