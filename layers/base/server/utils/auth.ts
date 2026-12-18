@@ -138,15 +138,13 @@ export function findAuthUserByEmail(
 // refresh: false keeps the refresh token and authenticatedAt, to update the session data only
 export async function setSession(event: RequestEvent, user: SessionUser, { refresh = true } = {}) {
   if (refresh) {
-    if (useRuntimeConfig().session.unique) {
-      await revokeAllUserTokens(user.id)
-    } else {
-      const existingToken = getCookie(event, 'refresh_token')
-      if (existingToken) {
-        await revokeRefreshToken(existingToken)
-      }
-    }
-    await createRefreshToken(user.id, event)
+    const existingToken = getCookie(event, 'refresh_token')
+    const replaced = existingToken ? await revokeRefreshToken(existingToken) : undefined
+    if (useRuntimeConfig().session.unique) await revokeAllUserTokens(user.id)
+
+    // Signing in again on the same device keeps its date
+    const firstSignInAt = replaced?.userId === user.id ? replaced.firstSignInAt : null
+    await createRefreshToken(user.id, event, firstSignInAt)
   }
 
   const sessionMaxAge = useRuntimeConfig().session.maxAge
@@ -320,24 +318,61 @@ async function warnInactiveUsers(retentionDays: number, warningDays: number) {
   return failed
 }
 
-export async function createRefreshToken(userId: string, event: RequestEvent) {
+async function getDevice(event: RequestEvent) {
+  return {
+    userAgent: getRequestHeader(event, 'user-agent') ?? null,
+    ipAddress: await getStoredIP(event),
+  }
+}
+
+function setRefreshTokenCookie(event: RequestEvent, token: string) {
+  setCookie(event, 'refresh_token', token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'strict',
+    maxAge: useRuntimeConfig().refreshToken.maxAge,
+    path: '/',
+  })
+}
+
+export async function createRefreshToken(
+  userId: string,
+  event: RequestEvent,
+  firstSignInAt?: Date | null,
+) {
   const token = generateRefreshToken()
   await updateLastActive(userId)
 
   await db.insert(authRefreshTokens).values({
     userId,
     token: hashRefreshToken(token),
+    firstSignInAt: firstSignInAt ?? new Date(),
+    ...(await getDevice(event)),
   })
 
-  const config = useRuntimeConfig()
-  setCookie(event, 'refresh_token', token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'strict',
-    maxAge: config.refreshToken.maxAge,
-    path: '/',
-  })
+  setRefreshTokenCookie(event, token)
   return token
+}
+
+export async function rotateRefreshToken(event: RequestEvent) {
+  const { refreshToken, user } = await verifyRefreshToken(event)
+  const token = generateRefreshToken()
+  await updateLastActive(user.id)
+
+  const rotated = await db
+    .update(authRefreshTokens)
+    .set({ token: hashRefreshToken(token), createdAt: new Date(), ...(await getDevice(event)) })
+    .where(eq(authRefreshTokens.token, refreshToken.token))
+    .returning({ userId: authRefreshTokens.userId })
+  liveTokens.delete(refreshToken.token)
+  if (!rotated.length) {
+    throw createError({
+      status: 401,
+      message: 'No token found',
+    })
+  }
+
+  setRefreshTokenCookie(event, token)
 }
 
 export async function verifyRefreshToken(event: RequestEvent) {
@@ -386,7 +421,11 @@ export async function verifyRefreshToken(event: RequestEvent) {
 // Takes the token from the cookie, never the stored value
 export async function revokeRefreshToken(token: string) {
   liveTokens.delete(hashRefreshToken(token))
-  await db.delete(authRefreshTokens).where(eq(authRefreshTokens.token, hashRefreshToken(token)))
+  const [revoked] = await db
+    .delete(authRefreshTokens)
+    .where(eq(authRefreshTokens.token, hashRefreshToken(token)))
+    .returning()
+  return revoked
 }
 
 const LIVE_TOKEN_TTL = 60 * 1000
@@ -422,6 +461,40 @@ function refreshTokenCutoff() {
 
 export async function cleanRefreshTokens() {
   await db.delete(authRefreshTokens).where(lte(authRefreshTokens.createdAt, refreshTokenCutoff()))
+}
+
+// The id is the stored hash, which can't be used as a refresh token
+export async function listUserDevices(event: RequestEvent, userId: string) {
+  const current = getCookie(event, 'refresh_token')
+  const currentHash = current && hashRefreshToken(current)
+  const currentNetwork = rateLimitIP(await getStoredIP(event))
+  const tokens = await db.query.authRefreshTokens.findMany({
+    where: { userId, createdAt: { gt: refreshTokenCutoff() } },
+    orderBy: { createdAt: 'desc' },
+  })
+  return tokens.map(({ token, userAgent, ipAddress, firstSignInAt, createdAt }) => ({
+    id: token,
+    userAgent,
+    ipAddress: ipAddress && ipAddress.replace(/#.*/, '…'), // users don't need the hash
+    isSameNetwork: !!ipAddress && rateLimitIP(ipAddress) === currentNetwork,
+    firstSignInAt,
+    lastActiveAt: createdAt, // reset when the token is rotated
+    isCurrent: token === currentHash,
+  }))
+}
+
+export async function revokeUserDevice(userId: string, id: string) {
+  const [revoked] = await db
+    .delete(authRefreshTokens)
+    .where(and(eq(authRefreshTokens.token, id), eq(authRefreshTokens.userId, userId)))
+    .returning({ userId: authRefreshTokens.userId })
+  if (!revoked) {
+    throw createError({
+      status: 404,
+      message: 'Device not found',
+    })
+  }
+  liveTokens.delete(id)
 }
 
 export async function revokeAllUserTokens(userId: string) {

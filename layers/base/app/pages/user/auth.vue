@@ -14,6 +14,15 @@ type AuthInfo = {
   hasPassword: boolean
   hasTOTP: boolean
   recoveryCodes: number
+  devices: {
+    id: string
+    userAgent: string | null
+    ipAddress: string | null
+    isSameNetwork: boolean
+    firstSignInAt: string | null
+    lastActiveAt: string
+    isCurrent: boolean
+  }[]
   forceMfa: boolean
 }
 
@@ -22,6 +31,7 @@ const auth = ref<AuthInfo>({
   hasPassword: false,
   hasTOTP: false,
   recoveryCodes: 0,
+  devices: [],
   forceMfa: false,
 })
 const recoveryCodes = ref<string[]>([])
@@ -266,6 +276,24 @@ async function offerRecoveryCodes() {
   if (!recoveryCodes.value.length) return
   await new Promise<void>((resolve) => (recoveryCodesClosed = resolve))
   recoveryCodesClosed = undefined
+}
+
+function formatDate(date: string) {
+  return new Date(date).toLocaleDateString(locale.value)
+}
+
+async function signOutDevice(id: string) {
+  try {
+    if (!(await checkAuth())) return
+    await $fetch('/api/auth/device', {
+      method: 'DELETE',
+      body: { id },
+    })
+    appStore.notify('deleted', 'success')
+  } catch (e: any) {
+    appStore.notify(e?.data?.message || e?.message, 'error')
+  }
+  await getAuth()
 }
 
 async function deleteRefreshTokens() {
@@ -538,6 +566,49 @@ onMounted(getAuth)
           {{ $t('userAuth.generateRecoveryCodes') }}
         </button>
       </section>
+
+      <section>
+        <h2>{{ $t('userAuth.devices') }}</h2>
+        <div
+          v-for="device in auth.devices"
+          :key="device.id"
+          class="flex-row g2 mt1 group fg fg-border"
+        >
+          <div
+            :title="device.userAgent ?? ''"
+            class="p2"
+          >
+            {{ getDeviceName(device.userAgent) || $t('userAuth.unknownDevice') }}
+            <template v-if="device.firstSignInAt">
+              {{ $t('userAuth.deviceSince', { date: formatDate(device.firstSignInAt) }) }}
+            </template>
+            <br />
+            <small class="muted-text">
+              {{
+                device.isCurrent
+                  ? $t('userAuth.currentDevice')
+                  : $t('userAuth.lastActive', { date: formatDate(device.lastActiveAt) })
+              }}
+              <template v-if="device.ipAddress">
+                <br />
+                IP: {{ device.ipAddress }}
+                <template v-if="device.isSameNetwork && !device.isCurrent">
+                  ({{ $t('userAuth.sameNetwork') }})
+                </template>
+              </template>
+            </small>
+          </div>
+          <button
+            v-if="!device.isCurrent"
+            type="button"
+            class="ml bg danger-text flex-center"
+            :title="$t('userAuth.signOutDevice') as string"
+            @click="signOutDevice(device.id)"
+          >
+            <Icon name="lucide:trash" />
+          </button>
+        </div>
+      </section>
       <div class="flex-row my3">
         <button
           class="ml bg danger-text danger-border"
@@ -624,7 +695,7 @@ onMounted(getAuth)
 
 <style scoped>
 .page {
-  max-width: min(400px, 90vw);
+  max-width: min(600px, 90vw);
   margin: 0 auto;
 }
 </style>

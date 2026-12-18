@@ -34,6 +34,9 @@ export const authRefreshTokens = authSchema.table('refresh_tokens', {
     .notNull()
     .references(() => authUsers.id, { onDelete: 'cascade' }),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  firstSignInAt: timestamp({ withTimezone: true }),
+  userAgent: text(),
+  ipAddress: text(),
 })
 
 export const authCredentials = authSchema.table(

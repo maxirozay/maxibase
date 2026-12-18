@@ -2,8 +2,16 @@
 
 v2 moves the layer to Nuxt 5 and groups every breaking change in one release.
 
-None of the changes below need a database migration: the SQL table and column names stay the
-same, `pnpm db:generate` produces nothing.
+The existing SQL table and column names stay the same. The only database change is three new
+columns on `auth.refresh_tokens` (`first_sign_in_at`, `user_agent` and `ip_address`): run
+`pnpm db:generate` and migrate before deploying. If your schema has its own copy of
+`authRefreshTokens`, add them to it:
+
+```ts
+firstSignInAt: timestamp({ withTimezone: true }),
+userAgent: text(),
+ipAddress: text(),
+```
 
 ## Nuxt 5
 
@@ -346,6 +354,15 @@ rely on ssh-agent, `~/.ssh/config` or Tailscale SSH.
 
 - Changing a password writes a `security` log and emails the user the new `passwordChanged`
   template. `POST /api/auth` accepts a `locale` for it.
+- The authentication page lists the devices signed in to the account, and each can be signed out on
+  its own (`DELETE /api/auth/device`). A device signed in before the update shows as unknown until
+  its refresh token is rotated, and has no date until its next sign-in. The list stores
+  and shows IP addresses.
+- `NUXT_STORE_IP=false` keeps only the start of the IP addresses in the logs and the list of
+  devices, with a hash keyed with `NUXT_APP_SECRET` to tell whether two are the same:
+  `198.51.#a1b2c3d4e5f6`. IPv6 addresses are compared by network (/64). Users only see `198.51.…`.
+  Only the logs of admins keep the full address. Rate limiting still uses it, in memory.
+  Addresses already stored are kept until their log or refresh token is deleted or rotated.
 - The nightly `clean` task deletes expired refresh tokens.
 - The admin logs search escapes `\`, which Postgres reads as the `LIKE` escape character.
 - `/dev/email/{template}` is removed from production builds rather than checked at runtime.

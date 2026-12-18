@@ -53,10 +53,14 @@
     "authenticatorApp": "Authenticator app",
     "changeEmail": "Change email address",
     "changePassword": "Change password",
+    "currentDevice": "This device",
     "deleteRefreshTokens": "Sign out from all devices",
+    "devices": "Devices",
+    "deviceSince": "since {date}",
     "disableTOTP": "Do you really want to disable your authenticator?",
     "emailChangeCodeSent": "Code sent to {email}",
     "generateRecoveryCodes": "Generate recovery codes",
+    "lastActive": "Last active on {date}",
     "lastFactor": "Keep at least one second factor.",
     "mfaRequired": "Two-factor authentication required",
     "mfaRequiredDescription": "Set up a passkey or an authenticator app to finish signing in.",
@@ -71,8 +75,11 @@
     "recoveryCodesSaved": "I saved them",
     "registerPasskey": "Add a passkey",
     "replaceRecoveryCodes": "Your current recovery codes will stop working. Generate new ones?",
+    "sameNetwork": "same network as this device",
     "setupTotp": "Use an authenticator app",
+    "signOutDevice": "Sign out this device",
     "signOutOthers": "Sign out other devices",
-    "totpSecret": "Scan this QR code with your authenticator app or copy the code manually."
+    "totpSecret": "Scan this QR code with your authenticator app or copy the code manually.",
+    "unknownDevice": "Unknown device"
   }
 }

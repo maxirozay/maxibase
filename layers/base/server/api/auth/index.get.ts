@@ -8,6 +8,7 @@ export default defineEventHandler(async (event) => {
     hasPassword: !!user.password,
     hasTOTP: !!user.totp,
     recoveryCodes: await countRecoveryCodes(user.id),
+    devices: await listUserDevices(event, user.id),
     forceMfa: useRuntimeConfig().forceMfa,
   }
 })

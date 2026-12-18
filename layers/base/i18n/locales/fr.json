@@ -53,10 +53,14 @@
     "authenticatorApp": "Application d'authentification",
     "changeEmail": "Modifier l'adresse email",
     "changePassword": "Modifier le mot de passe",
+    "currentDevice": "Cet appareil",
     "deleteRefreshTokens": "Se déconnecter de tous les appareils",
+    "devices": "Appareils",
+    "deviceSince": "depuis le {date}",
     "disableTOTP": "Voulez-vous vraiment désactiver vos code temporaire ?",
     "emailChangeCodeSent": "Code envoyé à {email}",
     "generateRecoveryCodes": "Générer des codes de récupération",
+    "lastActive": "Dernière activité le {date}",
     "lastFactor": "Conservez au moins un second facteur.",
     "mfaRequired": "Authentification à deux facteurs requise",
     "mfaRequiredDescription": "Configurez une passkey ou une application d'authentification pour terminer la connexion.",
@@ -71,8 +75,11 @@
     "recoveryCodesSaved": "Je les ai sauvegardés",
     "registerPasskey": "Ajouter une passkey",
     "replaceRecoveryCodes": "Vos codes de récupération actuels ne fonctionneront plus. En générer de nouveaux ?",
+    "sameNetwork": "même réseau que cet appareil",
     "setupTotp": "Utiliser une application d'authentification",
+    "signOutDevice": "Déconnecter cet appareil",
     "signOutOthers": "Déconnecter les autres appareils",
-    "totpSecret": "Scannez ce code QR avec votre application d'authentification ou copiez le code manuellement."
+    "totpSecret": "Scannez ce code QR avec votre application d'authentification ou copiez le code manuellement.",
+    "unknownDevice": "Appareil inconnu"
   }
 }
