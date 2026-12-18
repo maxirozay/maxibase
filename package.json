@@ -59,8 +59,8 @@
     "prepublishOnly": "pnpm lint && pnpm fmt:check && pnpm typecheck && pnpm test"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1191.0",
-    "@aws-sdk/s3-request-presigner": "^3.1191.0",
+    "@aws-sdk/client-s3": "^3.1192.0",
+    "@aws-sdk/s3-request-presigner": "^3.1192.0",
     "@iconify-json/lucide": "^1.2.167",
     "@nuxt/hints": "^1.1.7",
     "@nuxt/icon": "^2.6.5",
@@ -77,7 +77,7 @@
     "nuxt-auth-utils": "^0.6.5",
     "otplib": "^13.6.0",
     "pg": "^8.23.1",
-    "pinia": "^4.1.0",
+    "pinia": "^4.1.1",
     "qrcode": "^1.5.4",
     "zod": "^4.6.7"
   },
@@ -94,8 +94,8 @@
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "vue": "^3.5.47",
-    "vue-router": "^5.7.1",
-    "vue-tsc": "^3.4.2"
+    "vue-router": "^5.7.3",
+    "vue-tsc": "^3.4.3"
   },
   "peerDependencies": {
     "drizzle-orm": "^1.0.0-rc.6",
