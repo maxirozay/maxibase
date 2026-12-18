@@ -29,10 +29,10 @@ beforeEach(() => {
   knownSignIns = []
   select.mockClear()
   sendEmailTemplate.mockClear()
-  // select finds the earlier sign-ins, the refresh token queries need no answer
+  // select finds the earlier sign-ins, the refresh token queries find nothing
   vi.stubGlobal(
     'db',
-    new Proxy({ select }, { get: (db, key) => db[key as 'select'] ?? (() => chain(undefined)) }),
+    new Proxy({ select }, { get: (db, key) => db[key as 'select'] ?? (() => chain([])) }),
   )
   vi.stubGlobal('replaceUserSession', async (_event: unknown, data: unknown) => data)
   vi.stubGlobal('sendEmailTemplate', sendEmailTemplate)

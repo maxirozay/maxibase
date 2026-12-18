@@ -84,6 +84,7 @@ export default {
       retentionDays: 30,
       agePublicKey: '', // age public key to encrypt backups
     },
+    storeIp: true, // false keeps only the start and a hash of IPs, except in the logs of admins
     logs: {
       retentionDays: 90,
     },

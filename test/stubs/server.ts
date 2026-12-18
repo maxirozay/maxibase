@@ -4,6 +4,7 @@ const global = globalThis as any
 
 export const createError = (...args: any[]) => global.createError(...args)
 export const defineEventHandler = (...args: any[]) => global.defineEventHandler(...args)
+export const deriveSecret = (...args: any[]) => global.deriveSecret(...args)
 export const deleteCookie = (...args: any[]) => global.deleteCookie(...args)
 export const getCookie = (...args: any[]) => global.getCookie(...args)
 export const getQuery = (...args: any[]) => global.getQuery(...args)

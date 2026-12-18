@@ -20,6 +20,7 @@ const defaultConfig = () => ({
   s3: { endpoint: '', accessKeyId: '' },
   rateLimit: { enabled: true, banMultiplier: 5, banSeconds: 3600 },
   otp: { maxAge: 900 },
+  storeIp: true,
   inactiveUsers: { retentionDays: 0, warningDays: 30 },
 })
 
@@ -68,6 +69,9 @@ Object.assign(globalThis, {
     return session
   },
   getClientIP: (event: AnyRecord) => event?.ip ?? '203.0.113.1',
+  getStoredIP: async (event: AnyRecord) =>
+    config.storeIp ? (event?.ip ?? '203.0.113.1') : '#hash',
+  rateLimitIP: (ip: string) => ip,
   log: logSpy,
   useKV: (base: string) => ({
     getItem: async (key: string) => structuredClone(storage.get(`${base}:${key}`) ?? null),

@@ -12,6 +12,8 @@ export type LogOptions = {
 
 export async function log(summary: string, { data, origin, type, event }: LogOptions = {}) {
   const session = event ? await getUserSession(event) : null
+  // The IP of admins is kept even without storeIp
+  const getIP = session?.user?.role === 'admin' ? getClientIP : getStoredIP
 
   await db.insert(authLogs).values({
     userId: session?.user?.id,
@@ -19,7 +21,7 @@ export async function log(summary: string, { data, origin, type, event }: LogOpt
     origin: origin || (event ? `${event.url.pathname} ${event.req.method}` : undefined),
     summary,
     data,
-    ipAddress: event ? getClientIP(event) : null,
+    ipAddress: event ? await getIP(event) : null,
     userAgent: event?.req.headers.get('user-agent'),
   })
 }
