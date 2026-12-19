@@ -562,6 +562,53 @@ describe('storage quota', () => {
     })
   })
 
+  const MB = 1024 * 1024
+  const chunkUpload = (options: Partial<Parameters<typeof uploadChunk>[1]>) =>
+    uploadChunk(event, {
+      chunkIndex: 0,
+      totalChunks: 1,
+      filename: 'big.bin',
+      chunk: Buffer.alloc(MB),
+      path: 'u/123/',
+      isPrivate: true,
+      parts: [],
+      ...options,
+    })
+
+  it('applies to a chunk sent with an upload id the client made up', async () => {
+    setConfig({ filesQuota: 1 })
+    await expect(chunkUpload({ uploadId: crypto.randomUUID() })).rejects.toMatchObject({
+      statusCode: 413,
+    })
+    expect(await readdir(privatePath('u/123'))).toEqual(['a.txt'])
+  })
+
+  it('counts unfinished uploads of the same folder only', async () => {
+    setConfig({ filesQuota: 3, public: { files: { chunkSize: 1, maxSize: 10 } } })
+    const started = (await chunkUpload({ totalChunks: 2 })) as { uploadId: string }
+
+    await expect(chunkUpload({ chunk: Buffer.alloc(MB), totalChunks: 2 })).rejects.toMatchObject({
+      statusCode: 413,
+    })
+    session.user = { id: '456' }
+    await expect(chunkUpload({ path: 'u/456/', totalChunks: 2 })).resolves.toBeTruthy()
+
+    session.user = { id: '123' }
+    await expect(
+      chunkUpload({ uploadId: started.uploadId, chunkIndex: 1, totalChunks: 2 }),
+    ).resolves.toContain('big.bin')
+  })
+
+  it('rejects a chunk over the chunk size and more parts than chunks', async () => {
+    setConfig({ public: { files: { chunkSize: 1, maxSize: 10 } } })
+    await expect(chunkUpload({ chunk: Buffer.alloc(MB + 1) })).rejects.toMatchObject({
+      statusCode: 400,
+    })
+    await expect(
+      chunkUpload({ parts: [{ PartNumber: 1 }, { PartNumber: 2 }] }),
+    ).rejects.toMatchObject({ statusCode: 400 })
+  })
+
   it('applies to copies within the folder but not to moves', async () => {
     setConfig({ filesQuota: 1 })
     await expect(copyFiles(event, 'u/123/a.txt', 'u/123/copy.txt')).rejects.toMatchObject({

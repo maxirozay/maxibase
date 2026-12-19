@@ -214,10 +214,14 @@ export async function uploadChunk(
   if (totalChunks > Math.ceil((Number(maxSize) * MB) / chunkBytes)) {
     throw fileTooLarge()
   }
+  if (chunk.length > chunkBytes || parts.length > totalChunks) {
+    throw createError({ status: 400, message: 'Invalid chunk upload' })
+  }
 
   await checkAccess(event, path, isPrivate)
   path = getUploadPath(path, isPrivate, filename)
-  if (!uploadId) await checkQuota(path, isPrivate, (totalChunks - 1) * chunkBytes + chunk.length)
+  // On every chunk: the client picks uploadId and totalChunks, so an earlier check proves nothing
+  await checkQuota(path, isPrivate, (totalChunks - 1) * chunkBytes + chunk.length, uploadId)
 
   if (useS3()) {
     if (!uploadId) {
@@ -251,7 +255,8 @@ export async function uploadChunk(
     throw createError({ status: 400, message: 'Invalid upload id' })
   }
 
-  const tmpDir = join(process.cwd(), 'files', 'temp', uploadId)
+  const folder = quotaFolder(removeRoot(path, isPrivate))
+  const tmpDir = join(process.cwd(), 'files', 'temp', tempUploadName(uploadId, folder))
   await mkdir(tmpDir, { recursive: true })
   await writeFile(join(tmpDir, String(chunkIndex)), chunk)
 
@@ -595,6 +600,30 @@ function quotaFolder(path: string) {
   return path.match(/^[uo]\/[^/]+/)?.[0]
 }
 
+// u-{id}_{uploadId}, so unfinished uploads count towards the quota of their folder
+function tempUploadName(uploadId: string, folder?: string) {
+  return folder ? `${folder.replace('/', '-')}_${uploadId}` : uploadId
+}
+
+async function tempUploadsSize(folder: string, exceptUploadId?: string) {
+  const tempDir = join(process.cwd(), 'files', 'temp')
+  const prefix = tempUploadName('', folder)
+  let total = 0
+  for (const name of await readdir(tempDir).catch(() => [])) {
+    const uploadId = name.slice(prefix.length)
+    if (!name.startsWith(prefix) || !isUUID(uploadId) || uploadId === exceptUploadId) continue
+    const uploadDir = join(tempDir, name)
+    for (const chunk of await readdir(uploadDir).catch(() => [])) {
+      // another request may finish the upload and delete its chunks meanwhile
+      total += await stat(join(uploadDir, chunk)).then(
+        ({ size }) => size,
+        () => 0,
+      )
+    }
+  }
+  return total
+}
+
 async function folderSize(folder: string) {
   const { s3 } = useRuntimeConfig()
   let total = 0
@@ -607,12 +636,18 @@ async function folderSize(folder: string) {
   return total
 }
 
-async function checkQuota(securePath: string, isPrivate: boolean, addedBytes: number) {
+async function checkQuota(
+  securePath: string,
+  isPrivate: boolean,
+  addedBytes: number,
+  uploadId?: string, // already counted in addedBytes
+) {
   const quota = Number(useRuntimeConfig().filesQuota)
   if (!quota) return
   const folder = quotaFolder(removeRoot(securePath, isPrivate))
   if (!folder) return
-  if ((await folderSize(folder)) + addedBytes > quota * MB) {
+  const used = (await folderSize(folder)) + (await tempUploadsSize(folder, uploadId))
+  if (used + addedBytes > quota * MB) {
     throw createError({ status: 413, message: `Storage quota of ${quota} MB reached.` })
   }
 }
