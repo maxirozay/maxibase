@@ -320,8 +320,13 @@ doesn't replace one of the layer's pages. To override one, nest it under its gro
 The browser language is detected on the first visit to `/` only, then the cookie keeps the choice.
 Route rules still apply to the prefixed routes: `/admin/**` also covers `/fr/admin/**`.
 
-Set `NUXT_PUBLIC_I18N_BASE_URL` to your site URL, like `NUXT_PUBLIC_URL`. Without it the links
-between languages for search engines (`hreflang`) are relative and the console warns.
+Set `i18n.baseUrl` to your site URL in `nuxt.config.ts`, `NUXT_PUBLIC_I18N_BASE_URL` overrides it. It
+is used in the links for search engines (`canonical`, `hreflang`). Leave it unset if the app serves
+several domains: the links then use the domain of the request, and the console warns that `baseUrl` is
+required. Behind a proxy, forward `Host` and `X-Forwarded-Proto`.
+
+The layer adds these links in a plugin. If you have your own `app/app.vue`, remove
+`useHead(useLocaleHead())` from it.
 
 ### Code
 

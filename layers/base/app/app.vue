@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const config = useRuntimeConfig()
 const { t } = useI18n()
-useHead(useLocaleHead())
 useSeoMeta({
   title: config.public.name,
   ogTitle: config.public.name,
