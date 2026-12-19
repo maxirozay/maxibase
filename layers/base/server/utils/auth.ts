@@ -483,6 +483,16 @@ export async function listUserDevices(event: RequestEvent, userId: string) {
   }))
 }
 
+// A device without a known sign-in date counts as new
+export async function isNewDevice(event: RequestEvent, days: number) {
+  const token = getCookie(event, 'refresh_token')
+  const device =
+    token &&
+    (await db.query.authRefreshTokens.findFirst({ where: { token: hashRefreshToken(token) } }))
+  if (!device || !device.firstSignInAt) return true
+  return Date.now() - device.firstSignInAt.getTime() < daysToMilliseconds(days)
+}
+
 export async function revokeUserDevice(userId: string, id: string) {
   const [revoked] = await db
     .delete(authRefreshTokens)

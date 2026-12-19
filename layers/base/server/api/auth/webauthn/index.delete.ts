@@ -13,13 +13,15 @@ export default defineEventHandler(async (event) => {
   const userId = session.user.id
 
   if (!useRuntimeConfig().forceMfa) {
-    await db
+    const deleted = await db
       .delete(authCredentials)
       .where(and(eq(authCredentials.id, credentialId), eq(authCredentials.userId, userId)))
+      .returning({ id: authCredentials.id })
+    if (deleted.length) await reportSecondFactorChange(event, 'removed', 'Passkey')
     return
   }
 
-  await db.transaction(async (tx) => {
+  const deleted = await db.transaction(async (tx) => {
     const [locked] = await tx
       .select({ totp: authUsers.totp })
       .from(authUsers)
@@ -37,8 +39,10 @@ export default defineEventHandler(async (event) => {
       throw createError({ status: 400, message: 'Keep at least one second factor.' })
     }
 
-    await tx
+    return tx
       .delete(authCredentials)
       .where(and(eq(authCredentials.id, credentialId), eq(authCredentials.userId, userId)))
+      .returning({ id: authCredentials.id })
   })
+  if (deleted.length) await reportSecondFactorChange(event, 'removed', 'Passkey')
 })

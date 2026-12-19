@@ -354,6 +354,9 @@ rely on ssh-agent, `~/.ssh/config` or Tailscale SSH.
 
 - Changing a password writes a `security` log and emails the user the new `passwordChanged`
   template. `POST /api/auth` accepts a `locale` for it.
+- Adding or removing a passkey or TOTP writes a `security` log. From a device first signed in less
+  than 7 days ago, or at an unknown date, it also emails the user the new `secondFactorAdded` or
+  `secondFactorRemoved` template.
 - The authentication page lists the devices signed in to the account, and each can be signed out on
   its own (`DELETE /api/auth/device`). A device signed in before the update shows as unknown until
   its refresh token is rotated, and has no date until its next sign-in. The list stores

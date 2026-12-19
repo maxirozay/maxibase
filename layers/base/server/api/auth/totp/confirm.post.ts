@@ -17,5 +17,6 @@ export default defineEventHandler(async (event) => {
   if (await checkTOTP(user.id, secret, token)) {
     await db.update(authUsers).set({ totp: secret }).where(eq(authUsers.id, user.id))
     await setSession(event, user, { refresh: false }) // refresh requiresMfaSetup
+    await reportSecondFactorChange(event, 'added', 'TOTP')
   } else throw createError({ status: 400, message: 'Invalid code.' })
 })

@@ -43,6 +43,7 @@ const registerHandler = defineWebAuthnRegisterEventHandler({
       transports: credential.transports ?? [],
     })
     await setSession(event, session.user, { refresh: false }) // refresh requiresMfaSetup
+    await reportSecondFactorChange(event, 'added', 'Passkey')
   },
 })
 

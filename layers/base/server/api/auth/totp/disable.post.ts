@@ -31,4 +31,5 @@ export default defineEventHandler(async (event) => {
 
     await tx.update(authUsers).set({ totp: null }).where(eq(authUsers.id, userId))
   })
+  await reportSecondFactorChange(event, 'removed', 'TOTP')
 })
