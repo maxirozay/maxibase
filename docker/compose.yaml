@@ -7,6 +7,13 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add: # write to volumes owned by another user
+      - DAC_OVERRIDE
+      - FOWNER
     volumes:
       - ./volumes/files/public:/app/${NUXT_FILES_PUBLIC_FOLDER:-files/public}
       - ./volumes/files/private:/app/${NUXT_FILES_PRIVATE_FOLDER:-files/private}
