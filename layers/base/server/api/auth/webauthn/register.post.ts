@@ -32,7 +32,7 @@ const registerHandler = defineWebAuthnRegisterEventHandler({
 
     const session = await requireUserSession(event)
     await db.insert(authCredentials).values({
-      name: new Date().toISOString().substring(0, 10),
+      name: await getPasskeyName(registrationInfo.aaguid),
       userId: session.user.id,
       id: credential.id,
       publicKey: credential.publicKey,

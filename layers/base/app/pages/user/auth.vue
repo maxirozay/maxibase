@@ -507,7 +507,7 @@ onMounted(getAuth)
             <input
               type="text"
               v-model="credential.name"
-              maxlength="32"
+              maxlength="64"
               name="passkey-name"
               autocomplete="off"
             />

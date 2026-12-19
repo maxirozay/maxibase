@@ -363,6 +363,9 @@ rely on ssh-agent, `~/.ssh/config` or Tailscale SSH.
   `198.51.#a1b2c3d4e5f6`. IPv6 addresses are compared by network (/64). Users only see `198.51.…`.
   Only the logs of admins keep the full address. Rate limiting still uses it, in memory.
   Addresses already stored are kept until their log or refresh token is deleted or rotated.
+- A new passkey is named after its provider and the date, like `Apple Passwords 2026-12-19`, or only
+  the date when the provider is unknown. The server looks it up in a list on GitHub, and does without
+  it after 3 seconds. A passkey name can have 64 characters instead of 32.
 - The nightly `clean` task deletes expired refresh tokens.
 - The admin logs search escapes `\`, which Postgres reads as the `LIKE` escape character.
 - `/dev/email/{template}` is removed from production builds rather than checked at runtime.
