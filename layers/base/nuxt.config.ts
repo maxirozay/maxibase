@@ -111,8 +111,8 @@ export default defineNuxtConfig({
     storage: {
       auth: {
         driver: 'lru-cache',
-        max: 10_000,
-        ttl: 10 * 60 * 1000,
+        max: 100_000,
+        ttl: 15 * 60 * 1000,
       },
     },
     serverAssets: [
