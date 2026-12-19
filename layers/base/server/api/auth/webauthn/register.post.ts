@@ -7,6 +7,8 @@ const registerHandler = defineWebAuthnRegisterEventHandler({
   async getOptions(event) {
     const user = await requireAuthUser(event)
     return {
+      // ES256 and RS256 until Proton Pass can sign in with ML-DSA: https://github.com/ProtonMail/WebClients/issues/565
+      supportedAlgorithmIDs: [-7, -257],
       authenticatorSelection: {
         residentKey: 'required',
         userVerification: passkeyUserVerification(user),

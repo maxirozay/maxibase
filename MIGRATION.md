@@ -366,6 +366,8 @@ rely on ssh-agent, `~/.ssh/config` or Tailscale SSH.
 - A new passkey is named after its provider and the date, like `Apple Passwords 2026-12-19`, or only
   the date when the provider is unknown. The server looks it up in a list on GitHub, and does without
   it after 3 seconds. A passkey name can have 64 characters instead of 32.
+- New passkeys only use ES256 or RS256. Proton Pass also accepts newer algorithms, like ML-DSA, but
+  then fails to sign in (`AuthenticatorError(38)`): its users have to replace such a passkey.
 - The nightly `clean` task deletes expired refresh tokens.
 - The admin logs search escapes `\`, which Postgres reads as the `LIKE` escape character.
 - `/dev/email/{template}` is removed from production builds rather than checked at runtime.
