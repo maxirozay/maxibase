@@ -2,15 +2,21 @@
 
 v2 moves the layer to Nuxt 5 and groups every breaking change in one release.
 
-The existing SQL table and column names stay the same. The only database change is three new
-columns on `auth.refresh_tokens` (`first_sign_in_at`, `user_agent` and `ip_address`): run
-`pnpm db:generate` and migrate before deploying. If your schema has its own copy of
-`authRefreshTokens`, add them to it:
+The existing SQL table and column names stay the same. The only database changes are three new
+columns on `auth.refresh_tokens` (`first_sign_in_at`, `user_agent` and `ip_address`), and a `count`
+column and an index on `auth.logs`: run `pnpm db:generate` and migrate before deploying. If your
+schema has its own copy of `authRefreshTokens` or `authLogs`, add them to it:
 
 ```ts
+// authRefreshTokens
 firstSignInAt: timestamp({ withTimezone: true }),
 userAgent: text(),
 ipAddress: text(),
+
+// authLogs
+count: integer().notNull().default(1),
+// and with its indexes
+index('logs_summary_idx').using('hash', table.summary),
 ```
 
 ## Nuxt 5
@@ -377,5 +383,9 @@ rely on ssh-agent, `~/.ssh/config` or Tailscale SSH.
 - New passkeys only use ES256 or RS256. Proton Pass also accepts newer algorithms, like ML-DSA, but
   then fails to sign in (`AuthenticatorError(38)`): its users have to replace such a passkey.
 - The nightly `clean` task deletes expired refresh tokens.
+- `log` keeps at most 100 rows a day (UTC) with the same summary, origin and type. Further ones
+  that day increment the `count` of the latest row, which then describes the last occurrence. On the
+  100th, the admins get the new `logAlert` email.
+  `security` logs are always kept in full.
 - The admin logs search escapes `\`, which Postgres reads as the `LIKE` escape character.
 - `/dev/email/{template}` is removed from production builds rather than checked at runtime.

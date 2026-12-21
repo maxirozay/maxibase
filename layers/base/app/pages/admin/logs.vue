@@ -36,7 +36,7 @@ const sortedLogs = computed(() => {
     if (sortBy.value === 'type') {
       return a.type.localeCompare(b.type)
     } else if (sortBy.value === 'duplicates') {
-      return b.duplicates.length - a.duplicates.length
+      return b.occurrences - a.occurrences
     }
     return 0
   })
@@ -117,6 +117,10 @@ async function getLogs() {
       duplicateMap.value[duplicateId]?.push(log)
       log.duplicates = duplicateMap.value[duplicateId]
     })
+    for (const duplicates of Object.values(duplicateMap.value)) {
+      const occurrences = duplicates.reduce((total, duplicate) => total + duplicate.count, 0)
+      for (const duplicate of duplicates) duplicate.occurrences = occurrences
+    }
   } catch (e: any) {
     logs.value = []
     hasMore.value = false
@@ -291,9 +295,7 @@ onMounted(() => {
                   style="text-transform: capitalize"
                 >
                   {{ log.type }}
-                  <template v-if="log.duplicates.length > 1">
-                    ({{ log.duplicates.length }})
-                  </template>
+                  <template v-if="log.occurrences > 1"> ({{ log.occurrences }}) </template>
                 </span>
                 @
                 <a
@@ -331,7 +333,12 @@ onMounted(() => {
                         {{ duplicate.user.email }} (ID: {{ duplicate.userId }})
                       </span>
                     </div>
-                    <div>{{ formatDateTime(duplicate.time) }}</div>
+                    <div>
+                      <template v-if="duplicate.count > 1">
+                        {{ duplicate.count }} times, last
+                      </template>
+                      {{ formatDateTime(duplicate.time) }}
+                    </div>
                   </div>
                   <b>User Agent:</b> {{ duplicate.userAgent }}
                   <div

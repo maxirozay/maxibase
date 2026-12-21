@@ -79,6 +79,10 @@ export const authLogs = authSchema.table(
     time: timestamp({ withTimezone: true }).notNull().defaultNow(),
     ipAddress: text(),
     userAgent: text(),
+    count: integer().notNull().default(1),
   },
-  (table) => [index('logs_time_idx').on(table.time)],
+  (table) => [
+    index('logs_time_idx').on(table.time),
+    index('logs_summary_idx').using('hash', table.summary),
+  ],
 )

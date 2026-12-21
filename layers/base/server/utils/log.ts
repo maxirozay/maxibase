@@ -1,7 +1,9 @@
 import { useRuntimeConfig } from 'nuxt/server'
-import { authLogs } from '#server/database/schema'
-import { lt } from 'drizzle-orm/sql/expressions/conditions'
+import { authLogs, authUsers } from '#server/database/schema'
+import { and, desc, eq, gte, isNotNull, isNull, lt, sql } from 'drizzle-orm'
 import type { RequestEvent } from 'nuxt/server'
+
+const MAX_DAILY_DUPLICATES = 100
 
 export type LogOptions = {
   data?: unknown
@@ -10,12 +12,15 @@ export type LogOptions = {
   event?: RequestEvent // adds the user, IP address and user agent
 }
 
-export async function log(summary: string, { data, origin, type, event }: LogOptions = {}) {
+export async function log(
+  summary: string,
+  { data, origin, type = 'info', event }: LogOptions = {},
+) {
   const session = event ? await getUserSession(event) : null
   // The IP of admins is kept even without storeIp
   const getIP = session?.user?.role === 'admin' ? getClientIP : getStoredIP
 
-  await db.insert(authLogs).values({
+  const row = {
     userId: session?.user?.id,
     type,
     origin: origin || (event ? `${event.url.pathname} ${event.req.method}` : undefined),
@@ -23,7 +28,69 @@ export async function log(summary: string, { data, origin, type, event }: LogOpt
     data,
     ipAddress: event ? await getIP(event) : null,
     userAgent: event?.req.headers.get('user-agent'),
-  })
+  }
+
+  // Security logs are an audit trail, each keeps its own user and IP address
+  const today = type === 'security' ? [] : await findTodaysDuplicates(row)
+  if (today.length < MAX_DAILY_DUPLICATES) {
+    await db.insert(authLogs).values(row)
+    if (today.length === MAX_DAILY_DUPLICATES - 1) {
+      alertAdmins(row).catch((error) => console.error('Log alert not sent', error))
+    }
+    return
+  }
+
+  // The row describes the latest occurrence, undefined would keep the previous value
+  await db
+    .update(authLogs)
+    .set({
+      userId: row.userId ?? null,
+      data: row.data ?? null,
+      ipAddress: row.ipAddress,
+      userAgent: row.userAgent ?? null,
+      time: new Date(),
+      count: sql`${authLogs.count} + 1`,
+    })
+    .where(eq(authLogs.id, today[0]!.id))
+}
+
+type LogRow = { summary: string; origin?: string; type: string }
+
+function findTodaysDuplicates({ summary, origin, type }: LogRow) {
+  const startOfDay = new Date()
+  startOfDay.setUTCHours(0, 0, 0, 0)
+
+  return db
+    .select({ id: authLogs.id })
+    .from(authLogs)
+    .where(
+      and(
+        eq(authLogs.summary, summary),
+        origin ? eq(authLogs.origin, origin) : isNull(authLogs.origin),
+        eq(authLogs.type, type),
+        gte(authLogs.time, startOfDay),
+      ),
+    )
+    .orderBy(desc(authLogs.time))
+    .limit(MAX_DAILY_DUPLICATES)
+}
+
+async function alertAdmins({ summary, origin, type }: LogRow) {
+  const admins = await db
+    .select({ email: authUsers.email, locale: authUsers.locale })
+    .from(authUsers)
+    .where(and(eq(authUsers.role, 'admin'), isNotNull(authUsers.email)))
+
+  const logsUrl = `${useRuntimeConfig().public.url.replace(/\/+$/, '')}/admin/logs`
+  await Promise.all(
+    admins.map((admin) =>
+      sendEmailTemplate('logAlert', {
+        to: admin.email!,
+        locale: admin.locale ?? 'en',
+        params: { summary, origin: origin ?? '-', type, count: MAX_DAILY_DUPLICATES, logsUrl },
+      }),
+    ),
+  )
 }
 
 export async function cleanLogs() {
