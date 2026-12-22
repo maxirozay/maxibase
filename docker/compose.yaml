@@ -20,7 +20,7 @@ services:
       - ./volumes/files/temp:/app/files/temp # chunked uploads, when not on S3
       - ./volumes/backups:/app/backups
     ports:
-      - ${SERVER_HOST:-0.0.0.0}:${SERVER_PORT:-3000}:3000
+      - ${SERVER_HOST:-172.17.0.1}:${SERVER_PORT:-3000}:3000
     networks:
       - shared-network
 
