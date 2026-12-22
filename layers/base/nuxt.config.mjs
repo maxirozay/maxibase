@@ -79,6 +79,10 @@ export default {
       accessKeyId: '',
       secretAccessKey: '',
     },
+    csp: {
+      enabled: true,
+      scriptSrc: '', // other script origins, like https://js.stripe.com, separated by spaces
+    },
     backup: {
       dumpArgs: '-F c --exclude-table-data=auth.refresh_tokens',
       retentionDays: 30,

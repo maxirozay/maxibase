@@ -363,6 +363,12 @@ rely on ssh-agent, `~/.ssh/config` or Tailscale SSH.
 
 ## Other changes
 
+- Pages send a `Content-Security-Policy` that only runs the app's own scripts and those carrying the
+  page's nonce, so an injected `<script>` or `onclick` does nothing. A page loading a script from
+  another origin, like Stripe.js or analytics, needs it in `NUXT_CSP_SCRIPT_SRC`
+  (`https://js.stripe.com`), and a script added with `useHead` gets the nonce. `NUXT_CSP_ENABLED=false`
+  turns it off.
+
 - Changing a password writes a `security` log and emails the user the new `passwordChanged`
   template. `POST /api/auth` accepts a `locale` for it.
 - Adding or removing a passkey or TOTP writes a `security` log. From a device first signed in less
