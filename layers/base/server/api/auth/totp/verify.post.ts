@@ -73,7 +73,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ status: 400, message: 'TOTP is not enabled.' })
   }
 
-  await enforceRateLimit(event, 'totp', { limit: 5, window: 900 }, user.id)
+  await enforceRateLimit(event, 'totp', { limit: 10, window: 86400, noBan: true }, user.id)
 
   if (await checkTOTP(user.id, user.totp, token)) {
     if (otp) await useKV('auth').removeItem(email)

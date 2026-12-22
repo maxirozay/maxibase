@@ -12,6 +12,7 @@ const defaultConfig = () => ({
     url: 'https://app.test',
     name: 'Test app',
     files: { url: '/files', chunkSize: 5, maxSize: 10 },
+    password: { min: 16, max: 64 },
   },
   filesPublicFolder: 'files/public',
   filesPrivateFolder: 'files/private',
