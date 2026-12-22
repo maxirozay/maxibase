@@ -119,6 +119,34 @@ export function enforceOTPEmailCap(event: RequestEvent) {
   return enforceRateLimit(event, 'global:otpEmail', { limit, window: 3600, noBan: true }, 'all')
 }
 
+function failedAuthKey(event: RequestEvent) {
+  return `failedAuth:${rateLimitIP(getClientIP(event))}`
+}
+
+export function checkFailedAuth(event: RequestEvent) {
+  const { limit } = useRuntimeConfig().rateLimit.failedAuth
+  const entry = entries.get(failedAuthKey(event))
+  if (limit && entry && entry.count >= limit && Date.now() <= entry.resetAt) {
+    throw tooManyRequests(event, entry.resetAt - Date.now())
+  }
+}
+
+export async function recordFailedAuth(event: RequestEvent) {
+  const { limit, window } = useRuntimeConfig().rateLimit.failedAuth
+  if (!limit) return
+  const key = failedAuthKey(event)
+  const now = Date.now()
+  let entry = entries.get(key)
+  if (!entry || now > entry.resetAt) {
+    entry = { count: 0, resetAt: now + window * 1000, bannedUntil: 0 }
+    entries.set(key, entry)
+  }
+  entry.count++
+  if (entry.count === limit) {
+    await log('Too many failed sign-ins', { type: 'security', event }).catch(() => {})
+  }
+}
+
 function tooManyRequests(event: RequestEvent, retryAfterMS: number) {
   const seconds = Math.ceil(retryAfterMS / 1000)
   event.res.headers.set('Retry-After', String(seconds))

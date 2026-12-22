@@ -19,7 +19,13 @@ const defaultConfig = () => ({
   filesCopy: { maxFiles: 1000, maxSize: 1000 },
   filesQuota: 0,
   s3: { endpoint: '', accessKeyId: '' },
-  rateLimit: { enabled: true, banMultiplier: 5, banSeconds: 3600, otpEmailsPerHour: 500 },
+  rateLimit: {
+    enabled: true,
+    banMultiplier: 5,
+    banSeconds: 3600,
+    otpEmailsPerHour: 500,
+    failedAuth: { limit: 20, window: 3600 },
+  },
   otp: { maxAge: 900 },
   storeIp: true,
   inactiveUsers: { retentionDays: 0, warningDays: 30 },
@@ -98,6 +104,8 @@ Object.assign(globalThis, {
   // Real per-account limits would carry over between tests; rateLimit.test covers them
   enforceAccountLimit: vi.fn(async () => {}),
   enforceOTPEmailCap: vi.fn(async () => {}),
+  checkFailedAuth: vi.fn(),
+  recordFailedAuth: vi.fn(async () => {}),
   definePlugin: (plugin: unknown) => plugin,
   defineTask: (task: unknown) => task,
 })

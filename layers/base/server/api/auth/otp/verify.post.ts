@@ -45,13 +45,13 @@ export async function verifyOTP(
   }
   verifying.add(email)
   try {
-    await checkOTP(email, otp, consume)
+    await checkOTP(event, email, otp, consume)
   } finally {
     verifying.delete(email)
   }
 }
 
-async function checkOTP(email: string, otp: string, consume: boolean) {
+async function checkOTP(event: RequestEvent, email: string, otp: string, consume: boolean) {
   const storage = useKV('auth')
   const record = await storage.getItem<OTP>(email)
   if (!record) {
@@ -70,6 +70,7 @@ async function checkOTP(email: string, otp: string, consume: boolean) {
 
   const hash = otp.length > 6 ? record.token : record.otp
   if (!hash || !(await verifyPassword(hash, otp))) {
+    await recordFailedAuth(event)
     throw createError({ status: 400, message: 'Invalid OTP.' })
   }
   if (consume) await storage.removeItem(email)

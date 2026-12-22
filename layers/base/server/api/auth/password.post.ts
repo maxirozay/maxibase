@@ -1,7 +1,9 @@
 import { createError, defineEventHandler, readValidatedBody } from 'nuxt/server'
 import { z } from 'zod'
+import type { RequestEvent } from 'nuxt/server'
 
-function badCredentials() {
+async function badCredentials(event: RequestEvent) {
+  await recordFailedAuth(event)
   return createError({
     status: 401,
     message: 'Bad credentials',
@@ -24,11 +26,11 @@ export default defineEventHandler(async (event) => {
   if (!user?.password) {
     // Burn comparable time so the timing does not leak what the status hides.
     await hashPassword(password)
-    throw badCredentials()
+    throw await badCredentials(event)
   }
 
   if (!(await verifyPassword(user.password, password))) {
-    throw badCredentials()
+    throw await badCredentials(event)
   }
 
   requireSecondFactor(user)

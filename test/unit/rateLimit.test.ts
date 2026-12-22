@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { resetTestState, logSpy, session, config, setConfig } from '../setup'
 import {
+  checkFailedAuth,
+  recordFailedAuth,
   enforceAccountLimit,
   enforceOTPEmailCap,
   enforceRateLimit,
@@ -196,5 +198,36 @@ describe('enforceOTPEmailCap', () => {
   it('does nothing when set to 0', async () => {
     setConfig({ rateLimit: { ...config.rateLimit, otpEmailsPerHour: 0 } })
     for (let i = 0; i < 10; i++) await enforceOTPEmailCap(event)
+  })
+})
+
+describe('failed sign-ins', () => {
+  // One module-level map: each test uses its own client
+  let client = 0
+  const nextClient = () => ipEvent(`198.18.0.${client++}`)
+
+  it('refuses a client after 20 failures, until the hour ends', async () => {
+    const ev = nextClient()
+    for (let i = 0; i < 19; i++) await recordFailedAuth(ev)
+    expect(() => checkFailedAuth(ev)).not.toThrow()
+    await recordFailedAuth(ev)
+    expect(() => checkFailedAuth(ev)).toThrow(expect.objectContaining({ statusCode: 429 }))
+    expect(logSpy).toHaveBeenCalledWith('Too many failed sign-ins', expect.anything())
+
+    vi.setSystemTime(Date.now() + 3601 * 1000)
+    expect(() => checkFailedAuth(ev)).not.toThrow()
+  })
+
+  it('counts each client on its own', async () => {
+    const ev = nextClient()
+    for (let i = 0; i < 20; i++) await recordFailedAuth(ev)
+    expect(() => checkFailedAuth(nextClient())).not.toThrow()
+  })
+
+  it('does nothing when the limit is 0', async () => {
+    setConfig({ rateLimit: { ...config.rateLimit, failedAuth: { limit: 0, window: 3600 } } })
+    const ev = nextClient()
+    for (let i = 0; i < 30; i++) await recordFailedAuth(ev)
+    expect(() => checkFailedAuth(ev)).not.toThrow()
   })
 })

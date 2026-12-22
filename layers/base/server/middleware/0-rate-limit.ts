@@ -1,11 +1,20 @@
 import { defineEventHandler, useRuntimeConfig } from 'nuxt/server'
 import type { RateLimitRule } from '../utils/rateLimit'
 
+const AUTH_ATTEMPT_ROUTES = [
+  '/api/auth/password',
+  '/api/auth/otp/verify',
+  '/api/auth/totp/verify',
+  '/api/auth/recovery/verify',
+  '/api/auth/email/verify',
+]
+
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   if (!config.rateLimit.enabled) return
 
   const path = event.url.pathname
+  if (AUTH_ATTEMPT_ROUTES.some((route) => path.startsWith(route))) checkFailedAuth(event)
   const routes = config.rateLimit.routes as Record<string, RateLimitRule>
 
   let matchedRoute = ''

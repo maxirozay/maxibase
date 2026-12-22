@@ -45,11 +45,9 @@ export async function verifyFirstFactor(
   }
 
   await enforceAccountLimit(event, 'password', email)
-  if (!user?.password) {
-    await hashPassword(password!)
-    throw createError({ status: 400, message: 'Invalid password.' })
-  }
-  if (!(await verifyPassword(user.password, password!))) {
+  if (!user?.password || !(await verifyPassword(user.password, password!))) {
+    if (!user?.password) await hashPassword(password!)
+    await recordFailedAuth(event)
     throw createError({ status: 400, message: 'Invalid password.' })
   }
 
@@ -78,5 +76,8 @@ export default defineEventHandler(async (event) => {
   if (await checkTOTP(user.id, user.totp, token)) {
     if (otp) await useKV('auth').removeItem(email)
     await setSession(event, user)
-  } else throw createError({ status: 400, message: 'Invalid TOTP.' })
+  } else {
+    await recordFailedAuth(event)
+    throw createError({ status: 400, message: 'Invalid TOTP.' })
+  }
 })

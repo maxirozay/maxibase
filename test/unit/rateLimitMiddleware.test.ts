@@ -21,6 +21,17 @@ beforeEach(() => {
 const run = (path: string) => (middleware as any)({ url: new URL(path, 'https://app.test') })
 
 describe('rate limit middleware', () => {
+  it('checks failed sign-ins only on the routes that check a password or code', async () => {
+    const check = vi.fn()
+    ;(globalThis as any).checkFailedAuth = check
+    await run('/api/auth/password')
+    await run('/api/auth/otp/verify')
+    await run('/api/auth/password/')
+    await run('/api/auth/otp/get')
+    await run('/api/files')
+    expect(check).toHaveBeenCalledTimes(3)
+  })
+
   it('ignores paths with no rule', async () => {
     await run('/api/files')
     expect(enforce).not.toHaveBeenCalled()

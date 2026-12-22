@@ -363,6 +363,10 @@ rely on ssh-agent, `~/.ssh/config` or Tailscale SSH.
 
 ## Other changes
 
+- An IP is refused on the routes that check a password or a code after 20 wrong ones in an hour,
+  even with the right one. When many users share an IP, like a company network, raise
+  `NUXT_RATE_LIMIT_FAILED_AUTH_LIMIT` so that one of them cannot block the others.
+
 - Pages send a `Content-Security-Policy` that only runs the app's own scripts and those carrying the
   page's nonce, so an injected `<script>` or `onclick` does nothing. A page loading a script from
   another origin, like Stripe.js or analytics, needs it in `NUXT_CSP_SCRIPT_SRC`

@@ -27,7 +27,10 @@ export default defineEventHandler(async (event) => {
   await enforceRateLimit(event, 'recovery', { limit: 5, window: 900 }, user.id)
 
   const remaining = await consumeRecoveryCode(user.id, code)
-  if (remaining === null) throw createError({ status: 400, message: 'Invalid recovery code.' })
+  if (remaining === null) {
+    await recordFailedAuth(event)
+    throw createError({ status: 400, message: 'Invalid recovery code.' })
+  }
 
   if (otp) await useKV('auth').removeItem(email)
   const session = await setSession(event, user)

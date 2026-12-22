@@ -104,6 +104,8 @@ export default {
       // clients can spoof x-forwarded-for and bypass every limit below.
       trustedProxies: 1,
       otpEmailsPerHour: 500, // OTP emails sent in total, from every client; 0 for no cap
+      // wrong passwords and codes from one client, which is then refused until the window ends
+      failedAuth: { limit: 20, window: 3600 },
     },
   },
   nitro: {
