@@ -32,6 +32,7 @@ export default defineEventHandler(async (event) => {
   if (record && Date.now() < record.sentAt! + 60000) {
     throw createError({ status: 400, message: 'Wait a minute before requesting a new OTP.' })
   }
+  await enforceOTPEmailCap(event)
 
   const pathname = path.split(/[?#]/)[0]!
   const magicLinkPath = safePath(pathname.startsWith('/') ? pathname : `/${pathname}`, '/signin')

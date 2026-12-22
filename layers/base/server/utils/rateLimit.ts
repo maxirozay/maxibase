@@ -113,6 +113,12 @@ export function enforceAccountLimit(
   )
 }
 
+export function enforceOTPEmailCap(event: RequestEvent) {
+  const limit = useRuntimeConfig().rateLimit.otpEmailsPerHour
+  if (!limit) return
+  return enforceRateLimit(event, 'global:otpEmail', { limit, window: 3600, noBan: true }, 'all')
+}
+
 function tooManyRequests(event: RequestEvent, retryAfterMS: number) {
   const seconds = Math.ceil(retryAfterMS / 1000)
   event.res.headers.set('Retry-After', String(seconds))

@@ -18,7 +18,7 @@ const defaultConfig = () => ({
   filesCopy: { maxFiles: 1000, maxSize: 1000 },
   filesQuota: 0,
   s3: { endpoint: '', accessKeyId: '' },
-  rateLimit: { enabled: true, banMultiplier: 5, banSeconds: 3600 },
+  rateLimit: { enabled: true, banMultiplier: 5, banSeconds: 3600, otpEmailsPerHour: 500 },
   otp: { maxAge: 900 },
   storeIp: true,
   inactiveUsers: { retentionDays: 0, warningDays: 30 },
@@ -96,6 +96,7 @@ Object.assign(globalThis, {
   sendRedirect: vi.fn(),
   // Real per-account limits would carry over between tests; rateLimit.test covers them
   enforceAccountLimit: vi.fn(async () => {}),
+  enforceOTPEmailCap: vi.fn(async () => {}),
   definePlugin: (plugin: unknown) => plugin,
   defineTask: (task: unknown) => task,
 })

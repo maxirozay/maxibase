@@ -99,6 +99,7 @@ export default {
       // Number of reverse proxies in front of the app. Set to 0 when directly exposed, else
       // clients can spoof x-forwarded-for and bypass every limit below.
       trustedProxies: 1,
+      otpEmailsPerHour: 500, // OTP emails sent in total, from every client; 0 for no cap
     },
   },
   nitro: {

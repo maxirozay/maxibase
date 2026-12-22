@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { resetTestState, logSpy, session, config } from '../setup'
-import { enforceAccountLimit, enforceRateLimit, rateLimitIP } from '#server-utils/rateLimit'
+import { resetTestState, logSpy, session, config, setConfig } from '../setup'
+import {
+  enforceAccountLimit,
+  enforceOTPEmailCap,
+  enforceRateLimit,
+  rateLimitIP,
+} from '#server-utils/rateLimit'
 
 const rule = { limit: 3, window: 60 }
 // The response headers take the Retry-After of a rejected request
@@ -164,5 +169,32 @@ describe('enforceAccountLimit', () => {
     }
     vi.setSystemTime(Date.now() + 901 * 1000)
     await expect(enforceAccountLimit(event, 'password', account)).resolves.toBeUndefined()
+  })
+})
+
+describe('enforceOTPEmailCap', () => {
+  // The cap has one shared key, so each test starts in a window no earlier test touched
+  let windows = 0
+  beforeEach(() => {
+    vi.setSystemTime(Date.now() + ++windows * 2 * 3600 * 1000)
+    setConfig({ rateLimit: { ...config.rateLimit, otpEmailsPerHour: 3 } })
+  })
+
+  it('counts every client together and rejects past the cap', async () => {
+    for (let i = 0; i < 3; i++) await enforceOTPEmailCap(ipEvent(`198.51.100.${i}`))
+    await expect(enforceOTPEmailCap(ipEvent('203.0.113.9'))).rejects.toMatchObject({
+      statusCode: 429,
+    })
+  })
+
+  it('never bans, so emails resume once the hour ends', async () => {
+    for (let i = 0; i < 50; i++) await enforceOTPEmailCap(event).catch(() => {})
+    vi.setSystemTime(Date.now() + 3601 * 1000)
+    await expect(enforceOTPEmailCap(event)).resolves.toBeUndefined()
+  })
+
+  it('does nothing when set to 0', async () => {
+    setConfig({ rateLimit: { ...config.rateLimit, otpEmailsPerHour: 0 } })
+    for (let i = 0; i < 10; i++) await enforceOTPEmailCap(event)
   })
 })
