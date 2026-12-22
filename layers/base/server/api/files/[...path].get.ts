@@ -7,8 +7,7 @@ const querySchema = z.object({
     .transform((v) => v === 'true')
     .optional(),
   maxAge: z.coerce.number().int().min(0).optional(),
-  // S3 refuses to presign a URL for longer than 7 days
-  expireIn: z.coerce.number().int().positive().max(604800).optional(),
+  expireIn: z.coerce.number().int().positive().max(86400).optional(),
   redirect: z
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
