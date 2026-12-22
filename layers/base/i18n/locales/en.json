@@ -11,7 +11,7 @@
     "signin": "Sign in",
     "useRecoveryCode": "Use a recovery code"
   },
-  "authentication": "Authentication",
+  "authentication": "Security",
   "cancel": "Cancel",
   "code": "Code",
   "confirm": "Confirm",
@@ -41,15 +41,15 @@
     "legal": {
       "accept": "By continuing, you accept",
       "and": "and",
-      "privacy": "the Privacy Policy",
+      "privacy": "the privacy policy",
       "terms": "the Terms of Service"
     },
     "title": "Sign in to {name}"
   },
-  "signout": "Sign Out",
+  "signout": "Sign out",
   "upload": "Upload",
   "userAuth": {
-    "2fa": "Two-Factor Authentication",
+    "2fa": "Two-factor authentication",
     "authenticatorApp": "Authenticator app",
     "changeEmail": "Change email address",
     "changePassword": "Change password",
@@ -66,6 +66,9 @@
     "mfaRequiredDescription": "Set up a passkey or an authenticator app to finish signing in.",
     "offerRecoveryCodes": "Generate recovery codes now? They let you sign in if you lose this device.",
     "passkeyLimit": "Up to 4 passkeys",
+    "passkeyName": "Passkey name",
+    "passkeys": "Passkeys",
+    "passwordNoTOTP": "Your password or an email code can sign in to your account on its own. Enable an authenticator app to protect it with two-factor authentication.",
     "passwordPolicy": "At least {count} characters",
     "recoveryCodes": "Recovery codes",
     "recoveryCodesDescription": "Single-use codes to sign in if you lose your passkey or authenticator app.",

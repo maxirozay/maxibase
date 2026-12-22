@@ -340,7 +340,7 @@ onMounted(() => {
                       {{ formatDateTime(duplicate.time) }}
                     </div>
                   </div>
-                  <b>User Agent:</b> {{ duplicate.userAgent }}
+                  <b>User agent:</b> {{ duplicate.userAgent }}
                   <div
                     v-if="duplicate.data && Object.keys(duplicate.data).length"
                     class=""

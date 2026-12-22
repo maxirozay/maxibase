@@ -316,7 +316,7 @@ onMounted(getAuth)
 </script>
 
 <template>
-  <div class="page">
+  <div class="portrait px2">
     <template v-if="isMfaSetup">
       <div class="p2 my2 text-center">
         <b>{{ $t('userAuth.mfaRequired') }}</b>
@@ -432,11 +432,17 @@ onMounted(getAuth)
                 <Icon name="lucide:save" />
               </button>
             </div>
-            <small class="warning-text">{{
-              $t('userAuth.passwordPolicy', { count: passwordPolicy.min })
-            }}</small>
+            <small :class="password1.length < passwordPolicy.min ? 'warning-text' : 'success-text'">
+              {{ $t('userAuth.passwordPolicy', { count: passwordPolicy.min }) }}
+            </small>
           </label>
         </form>
+        <p
+          v-if="!auth?.hasTOTP && !auth?.forceMfa"
+          class="muted-text mt0"
+        >
+          {{ $t('userAuth.passwordNoTOTP') }}
+        </p>
         <div
           v-if="showPasswordChange"
           class="modal"
@@ -497,7 +503,19 @@ onMounted(getAuth)
 
       <section>
         <h2>{{ $t('userAuth.2fa') }}</h2>
-        <h3 class="m0">Passkeys</h3>
+        <h3>
+          <label for="totp">{{ $t('userAuth.authenticatorApp') }}</label>
+          <input
+            type="checkbox"
+            id="totp"
+            class="ml1"
+            :checked="!!auth?.hasTOTP"
+            :disabled="!canDisableTOTP"
+            :title="canDisableTOTP ? '' : ($t('userAuth.lastFactor') as string)"
+            @click.prevent="toggleTOTP"
+          />
+        </h3>
+        <h3>{{ $t('userAuth.passkeys') }}</h3>
         <form
           v-for="credential in auth?.credentials || []"
           :key="credential.id"
@@ -510,6 +528,7 @@ onMounted(getAuth)
               maxlength="64"
               name="passkey-name"
               autocomplete="off"
+              :aria-label="$t('userAuth.passkeyName')"
             />
             <button
               type="button"
@@ -524,7 +543,7 @@ onMounted(getAuth)
           </div>
         </form>
         <button
-          class="flex mt1 mb2"
+          class="my1 w"
           :disabled="auth?.credentials.length >= 4"
           :title="
             auth?.credentials.length >= 4
@@ -536,18 +555,7 @@ onMounted(getAuth)
           {{ $t('userAuth.registerPasskey') }}
         </button>
 
-        <label for="totp">{{ $t('userAuth.authenticatorApp') }}</label>
-        <input
-          type="checkbox"
-          id="totp"
-          class="ml1"
-          :checked="!!auth?.hasTOTP"
-          :disabled="!canDisableTOTP"
-          :title="canDisableTOTP ? '' : ($t('userAuth.lastFactor') as string)"
-          @click.prevent="toggleTOTP"
-        />
-
-        <h3 class="mt2 mb0">{{ $t('userAuth.recoveryCodes') }}</h3>
+        <h3>{{ $t('userAuth.recoveryCodes') }}</h3>
         <p class="muted-text mt0">
           {{ $t('userAuth.recoveryCodesDescription') }}
           <span
@@ -558,7 +566,7 @@ onMounted(getAuth)
           </span>
         </p>
         <button
-          class="flex"
+          class="w"
           :disabled="!hasSecondFactor"
           :title="hasSecondFactor ? '' : ($t('userAuth.recoveryCodesRequireFactor') as string)"
           @click="generateRecoveryCodes"
@@ -692,10 +700,3 @@ onMounted(getAuth)
     </div>
   </div>
 </template>
-
-<style scoped>
-.page {
-  max-width: min(600px, 90vw);
-  margin: 0 auto;
-}
-</style>

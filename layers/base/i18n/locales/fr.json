@@ -11,7 +11,7 @@
     "signin": "Se connecter",
     "useRecoveryCode": "Utiliser un code de récupération"
   },
-  "authentication": "Authentification",
+  "authentication": "Sécurité",
   "cancel": "Annuler",
   "code": "Code",
   "confirm": "Confirmer",
@@ -66,6 +66,9 @@
     "mfaRequiredDescription": "Configurez une passkey ou une application d'authentification pour terminer la connexion.",
     "offerRecoveryCodes": "Générer des codes de récupération maintenant ? Ils vous permettent de vous connecter si vous perdez cet appareil.",
     "passkeyLimit": "Jusqu'à 4 passkeys",
+    "passkeyName": "Nom de la passkey",
+    "passkeys": "Passkeys",
+    "passwordNoTOTP": "Votre mot de passe ou un code par e-mail suffit à lui seul pour vous connecter. Activez une application d'authentification pour protéger votre compte avec l'authentification à deux facteurs.",
     "passwordPolicy": "Au moins {count} caractères",
     "recoveryCodes": "Codes de récupération",
     "recoveryCodesDescription": "Codes à usage unique pour vous connecter si vous perdez votre passkey ou votre application d'authentification.",
