@@ -535,6 +535,26 @@ describe('organization folders', () => {
   })
 })
 
+describe('backups folder', () => {
+  const event = {} as any
+
+  beforeEach(() => {
+    session.user = { id: 'admin-1', role: 'admin' }
+  })
+
+  it.each(['backups', '/backups/', 'backups/backup.dump', 'files/private/backups', 'backups-old'])(
+    'keeps even an admin out of %s',
+    async (path) => {
+      await expect(listFolder(event, path)).rejects.toMatchObject({ statusCode: 403 })
+      await expect(deletePath(event, path)).rejects.toMatchObject({ statusCode: 403 })
+    },
+  )
+
+  it('leaves a folder of that name elsewhere alone', async () => {
+    await expect(listFolder(event, 'u/123/backups')).resolves.toEqual([])
+  })
+})
+
 describe('storage quota', () => {
   const event = {} as any
   let cwd: string

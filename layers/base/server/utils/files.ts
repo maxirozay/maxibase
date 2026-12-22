@@ -666,7 +666,11 @@ function checkCopyLimits(files: ListedFile[]) {
 // The access rules match on the path as stored, so `/o/x` or `files/private/o/x` cannot pass for
 // another folder than the one written to
 async function checkAccess(event: RequestEvent, path: string, isPrivate: boolean) {
-  await checkFileAccess(event, removeRoot(getSecurePath(path, isPrivate), isPrivate))
+  const securePath = removeRoot(getSecurePath(path, isPrivate), isPrivate)
+  if (securePath.startsWith('backups')) {
+    throw createError({ status: 403, message: 'Insufficient permissions' })
+  }
+  await checkFileAccess(event, securePath)
 }
 
 export function getSecurePath(path: string, isPrivate = true) {
