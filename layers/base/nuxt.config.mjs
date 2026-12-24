@@ -79,10 +79,6 @@ export default {
       accessKeyId: '',
       secretAccessKey: '',
     },
-    csp: {
-      enabled: true,
-      scriptSrc: '', // other script origins, like https://js.stripe.com, separated by spaces
-    },
     backup: {
       dumpArgs: '-F c --exclude-table-data=auth.refresh_tokens',
       retentionDays: 30,
@@ -106,6 +102,19 @@ export default {
       otpEmailsPerHour: 500, // OTP emails sent in total, from every client; 0 for no cap
       // wrong passwords and codes from one client, which is then refused until the window ends
       failedAuth: { limit: 20, window: 3600 },
+    },
+  },
+  csp: {
+    // Only scripts are restricted: the policy is set at build time, when the origins of the S3
+    // buckets and of the public files are not known
+    directives: {
+      'default-src': false,
+      'style-src': false,
+      'style-src-attr': false,
+      'img-src': false,
+      'font-src': false,
+      'frame-ancestors': false,
+      'base-uri': ["'self'"],
     },
   },
   nitro: {

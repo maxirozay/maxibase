@@ -87,8 +87,8 @@
     "drizzle-seed": "1.0.0-rc.5",
     "lru-cache": "^11.6.0",
     "maxibase": "link:.",
-    "nitro": "3.0.261221-rc",
-    "nuxt": "^5.0.0-alpha.0",
+    "nitro": "3.0.26122300",
+    "nuxt": "^5.0.0-alpha.1",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "typescript": "^6.0.3",
@@ -101,7 +101,7 @@
     "drizzle-orm": "^1.0.0-rc.6",
     "lru-cache": "^11.2.6",
     "nitro": "*",
-    "nuxt": "^5.0.0-0",
+    "nuxt": "^5.0.0-alpha.1",
     "vue": "^3.5.0",
     "vue-router": "^5.0.0"
   }

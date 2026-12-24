@@ -323,8 +323,8 @@ import: pnpm only lets a project import its direct dependencies.
     "goku-css": "^9.0.9",
     "lru-cache": "^11.6.0",
     "maxibase": "^2.0.0",
-    "nitro": "3.0.261211-rc",
-    "nuxt": "^5.0.0-alpha.0",
+    "nitro": "3.0.26122300",
+    "nuxt": "^5.0.0-alpha.1",
     "vue": "^3.5.47",
     "vue-router": "^5.7.1"
   },

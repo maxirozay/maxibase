@@ -24,7 +24,7 @@ index('logs_summary_idx').using('hash', table.summary),
 Add `vue` and `vue-router` to your `dependencies`. Nitro v3 bundles every dependency into the
 server and no longer finds them through Nuxt's.
 
-`nuxt` (`^5.0.0-0`), `drizzle-orm` (`^1.0.0-rc.6`), `nitro`, `lru-cache` (`^11.2.6`), `vue` and
+`nuxt` (`^5.0.0-alpha.1`), `drizzle-orm` (`^1.0.0-rc.6`), `nitro`, `lru-cache` (`^11.2.6`), `vue` and
 `vue-router` are now peer dependencies of the layer: it uses your copies instead of shipping its
 own, so keep all six in your `package.json`. Install the `nitro` version your Nuxt release expects.
 Nitro loads `lru-cache` from your project for the layer's `auth` storage, `nuxt prepare` fails
@@ -367,11 +367,17 @@ rely on ssh-agent, `~/.ssh/config` or Tailscale SSH.
   even with the right one. When many users share an IP, like a company network, raise
   `NUXT_RATE_LIMIT_FAILED_AUTH_LIMIT` so that one of them cannot block the others.
 
-- Pages send a `Content-Security-Policy` that only runs the app's own scripts and those carrying the
-  page's nonce, so an injected `<script>` or `onclick` does nothing. A page loading a script from
-  another origin, like Stripe.js or analytics, needs it in `NUXT_CSP_SCRIPT_SRC`
-  (`https://js.stripe.com`), and a script added with `useHead` gets the nonce. `NUXT_CSP_ENABLED=false`
-  turns it off.
+- Pages send a `Content-Security-Policy` that only runs the app's own scripts, so an injected
+  `<script>` or `onclick` does nothing. It uses Nuxt's `csp` option, set at build time. A script added
+  with `useHead`, or loaded by one of the app's scripts, is allowed. On a cached or prerendered page,
+  a script from another origin, like Stripe.js or analytics, needs that origin in the directive:
+
+  ```ts
+  csp: { directives: { 'script-src': ["'strict-dynamic'", 'https://js.stripe.com'] } }
+  ```
+
+  In your `nuxt.config.ts`, `csp: false` turns it off and `csp: true` uses Nuxt's stricter defaults,
+  which also restrict styles, images, connections and embedding.
 
 - Changing a password writes a `security` log and emails the user the new `passwordChanged`
   template. `POST /api/auth` accepts a `locale` for it.
