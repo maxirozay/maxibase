@@ -11,15 +11,13 @@ export default defineNuxtPlugin(() => {
     if (getRouteBaseName(router.currentRoute.value) === 'admin-logs') return
 
     const seenAt = Number(localStorage.getItem('logs-seen-at')) || Date.now() - 30 * DAY
-    const query = { type: 'error', from: new Date(seenAt).toISOString() }
-    const { logs } = await $fetch('/api/admin/logs', {
-      query: { ...query, source: 'server', to: new Date().toISOString(), limit: 1 },
-    })
-    if (!logs.length) return
+    const from = new Date(seenAt).toISOString()
+    const { hasErrors } = await $fetch('/api/admin/log-alert', { query: { from } })
+    if (!hasErrors) return
 
     appStore.notify('newErrorLogs', 'error', {
       isSticky: true,
-      to: { name: 'admin-logs', query },
+      to: { name: 'admin-logs', query: { type: 'error', from } },
     })
   }
 

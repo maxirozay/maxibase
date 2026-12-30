@@ -87,6 +87,7 @@ export default {
     storeIp: true, // false keeps only the start and a hash of IPs, except in the logs of admins
     logs: {
       retentionDays: 90,
+      alertEmails: '', // comma-separated, the only admins told about errors, empty for all of them
     },
     inactiveUsers: {
       retentionDays: 0, // delete users inactive for this many days, 0 keeps them forever

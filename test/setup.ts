@@ -28,6 +28,7 @@ const defaultConfig = () => ({
   },
   otp: { maxAge: 900 },
   storeIp: true,
+  logs: { retentionDays: 90, alertEmails: '' },
   inactiveUsers: { retentionDays: 0, warningDays: 30 },
 })
 

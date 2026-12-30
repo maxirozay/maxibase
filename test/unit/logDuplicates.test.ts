@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { resetTestState } from '../setup'
+import { resetTestState, setConfig } from '../setup'
 import { log } from '#server-utils/log'
 import { drizzle } from 'drizzle-orm/node-postgres'
 
@@ -51,6 +51,19 @@ describe('log duplicates', () => {
         logsUrl: 'https://app.test/admin/logs',
       },
     })
+  })
+
+  it('emails only the admins of the list, when there is one', async () => {
+    todaysDuplicates = 99
+    setConfig({ logs: { alertEmails: 'dev@app.test' } })
+    admins.push({ email: 'dev@app.test', locale: 'en' })
+    await log('boom', { type: 'error' })
+    await vi.waitFor(() => expect(sendEmailTemplate).toHaveBeenCalledOnce())
+    expect(sendEmailTemplate).toHaveBeenCalledWith(
+      'logAlert',
+      expect.objectContaining({ to: 'dev@app.test' }),
+    )
+    admins.pop()
   })
 
   it('increments the latest row past 100, without leftovers of the previous occurrence', async () => {

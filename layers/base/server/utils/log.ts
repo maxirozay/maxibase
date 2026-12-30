@@ -75,6 +75,14 @@ function findTodaysDuplicates({ summary, origin, type }: LogRow) {
     .limit(MAX_DAILY_DUPLICATES)
 }
 
+export function getsLogAlerts(email?: string | null) {
+  const emails = useRuntimeConfig()
+    .logs.alertEmails.split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean)
+  return !emails.length || (!!email && emails.includes(email.toLowerCase()))
+}
+
 async function alertAdmins({ summary, origin, type }: LogRow) {
   const admins = await db
     .select({ email: authUsers.email, locale: authUsers.locale })
@@ -83,13 +91,15 @@ async function alertAdmins({ summary, origin, type }: LogRow) {
 
   const logsUrl = `${useRuntimeConfig().public.url.replace(/\/+$/, '')}/admin/logs`
   await Promise.all(
-    admins.map((admin) =>
-      sendEmailTemplate('logAlert', {
-        to: admin.email!,
-        locale: admin.locale ?? 'en',
-        params: { summary, origin, type, count: MAX_DAILY_DUPLICATES, logsUrl },
-      }),
-    ),
+    admins
+      .filter((admin) => getsLogAlerts(admin.email))
+      .map((admin) =>
+        sendEmailTemplate('logAlert', {
+          to: admin.email!,
+          locale: admin.locale ?? 'en',
+          params: { summary, origin, type, count: MAX_DAILY_DUPLICATES, logsUrl },
+        }),
+      ),
   )
 }
 
