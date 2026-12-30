@@ -197,6 +197,10 @@ checked instead of `true`.
 The organization helpers live in your copy of `server/utils/organizations.ts` and
 `server/database/access.ts`: update them from this repo.
 
+In the new `access.ts`, every member of an organization can read, write and delete its files in
+`o/{id}`, not only its admins. To keep them for admins, call `requireOrganizationAdmin` there instead
+of `requireOrganizationMember`.
+
 ## Options objects
 
 Functions with many parameters take an options object. The main value stays first.
@@ -360,6 +364,11 @@ The deploy scripts read the SSH key from `SSH_KEY`, not `SSH_KEY_NAME`: rename i
 Otherwise ssh only tries its default keys, and the deploy usually fails with `Permission denied`.
 `SSH_KEY` takes a file name in `~/.ssh` as before, a path starting with `~/` or `/`, or nothing to
 rely on ssh-agent, `~/.ssh/config` or Tailscale SSH.
+
+Without `SERVER_HOST` in your `.env`, the app now listens on `172.17.0.1`, the address of `docker0`,
+instead of `0.0.0.0`. A proxy in Docker reaches it as `host.docker.internal`. Set `SERVER_HOST` to
+`127.0.0.1` for a proxy that runs on the server itself and connects to that address, or to an address
+of the server that the proxy can reach when it runs on another machine.
 
 ## Other changes
 
