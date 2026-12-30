@@ -25,13 +25,12 @@ export default defineEventHandler(async (event) => {
     path = 'signin',
   } = await readValidatedBody(event, bodySchema.parse)
 
-  await enforceAccountLimit(event, 'otpSend', email)
-
   const storage = useKV('auth')
   const record = await storage.getItem<OTP>(email)
   if (record && Date.now() < record.sentAt! + 60000) {
     throw createError({ status: 400, message: 'Wait a minute before requesting a new OTP.' })
   }
+  await enforceAccountLimit(event, 'otpSend', email)
   await enforceOTPEmailCap(event)
 
   const pathname = path.split(/[?#]/)[0]!

@@ -7,6 +7,7 @@ const { t, locale } = useI18n()
 const { loggedIn, user, fetch: fetchUserSession } = useUserSession()
 const config = useRuntimeConfig()
 const route = useRoute()
+const magicToken = route.query.token as string | undefined
 const email = ref('')
 const password = ref('')
 const otpRequested = ref(false)
@@ -15,6 +16,7 @@ const recoveryCode = ref('')
 const useRecoveryCode = ref(false)
 const optionsFetched = ref(false)
 const showPassword = ref(false)
+const showAlternatives = ref(false)
 const options = ref({
   hasOTP: true,
   hasPassword: false,
@@ -22,6 +24,7 @@ const options = ref({
   hasPasskey: false,
 })
 let isLoading = ref()
+const isCode = computed(() => !options.value.hasPassword || otpRequested.value)
 
 async function refreshSession() {
   await fetchUserSession()
@@ -38,6 +41,8 @@ const ssoEmail = useCookie('sso_email') // set when an SSO sign-in needs a secon
 async function requestOtp() {
   if (!email.value) return
   isLoading.value = true
+  showAlternatives.value = false
+  localStorage.setItem(OTP_EMAIL_KEY, email.value)
   try {
     await $fetch('/api/auth/otp/get', {
       method: 'POST',
@@ -48,10 +53,15 @@ async function requestOtp() {
         path: route.path,
       },
     })
+    password.value = ''
     otpRequested.value = true
-    localStorage.setItem(OTP_EMAIL_KEY, email.value)
   } catch (e: any) {
-    handleError(e)
+    // The last code is still valid. After an SSO sign-in there is only a token, no code.
+    const alreadySent = e.data?.message === 'Wait a minute before requesting a new OTP.'
+    if (alreadySent && !otpRequested.value && !magicToken) {
+      password.value = ''
+      otpRequested.value = true
+    } else handleError(e)
   } finally {
     isLoading.value = false
   }
@@ -66,15 +76,15 @@ async function signInWithOtp() {
     })
     await refreshSession()
   } catch (e: any) {
+    if ([400, 404].includes(e.status)) password.value = ''
     handleError(e)
   } finally {
-    otpRequested.value = false
     isLoading.value = false
   }
 }
 
 function firstFactor(): { otp: string } | { password: string } {
-  if (password.value.length === 6 || password.value === route.query.token) {
+  if (password.value.length === 6 || password.value === magicToken) {
     return { otp: password.value }
   }
   return { password: password.value }
@@ -152,7 +162,7 @@ watch(totp, (value) => {
 function signIn() {
   clearTimeout(signInTimer)
   signInTimer = setTimeout(() => {
-    if (!email.value || isLoading.value) return
+    if (!email.value || !password.value || isLoading.value) return
     // paste and change bypass the browser's check, which only guards the submit
     if (!signInForm.value?.reportValidity()) return
     if (useRecoveryCode.value) signInWithRecoveryCode()
@@ -178,9 +188,7 @@ async function signInWithPasskey(userName?: string, autofill = false) {
     await refreshSession()
   } catch (e: any) {
     // any other passkey prompt aborts the pending autofill request
-    if (e.name !== 'AbortError' && !e.message.startsWith('The operation either timed out')) {
-      handleError(e)
-    }
+    if (!['AbortError', 'NotAllowedError'].includes(e.name)) handleError(e)
   }
 }
 
@@ -191,8 +199,8 @@ async function getSignInOptions(email: string) {
       method: 'POST',
       body: { email },
     })
-    if (route.query.token) {
-      password.value = route.query.token as string
+    if (magicToken) {
+      password.value = magicToken
       if (!options.value.hasTOTP) await signInWithOtp()
     } else if (options.value.hasPasskey) {
       await signInWithPasskey(email)
@@ -205,6 +213,45 @@ async function getSignInOptions(email: string) {
   } finally {
     isLoading.value = false
   }
+}
+
+function usePassword() {
+  showAlternatives.value = false
+  otpRequested.value = false
+  password.value = ''
+}
+
+const alternatives = computed(() => {
+  const { hasPassword, hasPasskey, hasTOTP } = options.value
+  const list: { label: string; action: () => void }[] = []
+  if (hasPasskey) {
+    list.push({ label: t('authCheck.passkey'), action: () => signInWithPasskey(email.value) })
+  }
+  if (!isCode.value) list.push({ label: t('authCheck.getCode'), action: requestOtp })
+  else if (hasPassword) list.push({ label: t('authCheck.usePassword'), action: usePassword })
+  if (hasTOTP || hasPasskey) {
+    list.push({
+      label: useRecoveryCode.value ? t('cancel') : t('authCheck.useRecoveryCode'),
+      action: () => (useRecoveryCode.value = !useRecoveryCode.value),
+    })
+  }
+  return list
+})
+
+async function changeEmail() {
+  optionsFetched.value = false
+  showAlternatives.value = false
+  showPassword.value = false
+  otpRequested.value = false
+  useRecoveryCode.value = false
+  password.value = ''
+  totp.value = ''
+  recoveryCode.value = ''
+  await startPasskeyAutofill()
+}
+
+async function startPasskeyAutofill() {
+  if (await isAutofillSupported()) signInWithPasskey(undefined, true)
 }
 
 const pasteFields = { password, totp, recoveryCode }
@@ -220,16 +267,13 @@ async function pasteTo(field: keyof typeof pasteFields) {
 
 onMounted(async () => {
   email.value =
-    user.value?.email ||
-    ssoEmail.value ||
-    (route.query.token && localStorage.getItem(OTP_EMAIL_KEY)) ||
-    ''
+    user.value?.email || ssoEmail.value || (magicToken && localStorage.getItem(OTP_EMAIL_KEY)) || ''
   ssoEmail.value = null
   if (email.value) {
-    if (route.query.token) localStorage.removeItem(OTP_EMAIL_KEY)
+    if (magicToken) localStorage.removeItem(OTP_EMAIL_KEY)
     await getSignInOptions(email.value)
-  } else if (await isAutofillSupported()) {
-    signInWithPasskey(undefined, true)
+  } else {
+    await startPasskeyAutofill()
   }
 })
 
@@ -237,10 +281,7 @@ onBeforeUnmount(() => WebAuthnAbortService.cancelCeremony())
 </script>
 
 <template>
-  <div
-    class="modal"
-    @click.self="emits('cancel')"
-  >
+  <div class="modal">
     <div class="signin p3 mx">
       <slot name="header"></slot>
       <form
@@ -255,17 +296,38 @@ onBeforeUnmount(() => WebAuthnAbortService.cancelCeremony())
           :value="email"
           autocomplete="username email"
         />
+        <div
+          v-if="otpRequested || !user?.email"
+          class="flex-row flex-center g1"
+        >
+          <span style="overflow-wrap: anywhere">
+            {{ otpRequested ? $t('authCheck.otpSent', { email }) : email }}
+          </span>
+          <button
+            v-if="!user?.email"
+            type="button"
+            class="secondary-button flex-center p1"
+            :title="$t('userAuth.changeEmail') as string"
+            :disabled="isLoading"
+            @click="changeEmail"
+          >
+            <Icon name="lucide:pencil" />
+          </button>
+        </div>
         <div>
           <label for="password">
-            {{ options.hasPassword && !otpRequested ? $t('password') : $t('code') }}
+            {{ isCode ? $t('authCheck.emailCode') : $t('password') }}
           </label>
           <div class="group flex-row">
             <input
               id="password"
               v-model.trim="password"
-              :type="showPassword ? 'text' : 'password'"
+              :type="showPassword || (isCode && password !== magicToken) ? 'text' : 'password'"
               :disabled="isLoading"
-              autocomplete="current-password"
+              :autocomplete="
+                !isCode ? 'current-password' : options.hasTOTP ? 'off' : 'one-time-code'
+              "
+              :inputmode="isCode ? 'numeric' : undefined"
               :pattern="
                 otpRequested
                   ? '[0-9]{6}'
@@ -275,8 +337,11 @@ onBeforeUnmount(() => WebAuthnAbortService.cancelCeremony())
               @paste="signIn"
             />
             <button
+              v-if="!isCode"
               type="button"
               class="flex-center"
+              :title="$t('showPassword') as string"
+              :aria-pressed="showPassword"
               @click="showPassword = !showPassword"
             >
               <Icon :name="showPassword ? 'lucide:eye-off' : 'lucide:eye'" />
@@ -323,7 +388,7 @@ onBeforeUnmount(() => WebAuthnAbortService.cancelCeremony())
               id="totp"
               v-model.trim="totp"
               type="text"
-              :disabled="isLoading || !password"
+              :disabled="isLoading"
               autocomplete="one-time-code"
               inputmode="numeric"
               pattern="[0-9]{6}"
@@ -335,7 +400,7 @@ onBeforeUnmount(() => WebAuthnAbortService.cancelCeremony())
               type="button"
               class="flex-center"
               :title="$t('paste') as string"
-              :disabled="isLoading || !password"
+              :disabled="isLoading"
               @click="pasteTo('totp')"
             >
               <Icon name="lucide:clipboard-paste" />
@@ -345,49 +410,43 @@ onBeforeUnmount(() => WebAuthnAbortService.cancelCeremony())
         <button
           type="submit"
           :disabled="
-            isLoading ||
-            (!password && !otpRequested) ||
-            (useRecoveryCode ? !recoveryCode : options.hasTOTP && !totp)
+            isLoading || !password || (useRecoveryCode ? !recoveryCode : options.hasTOTP && !totp)
           "
-          :class="['w mt1', isLoading ? 'spin' : '']"
+          :class="['w my1', isLoading ? 'spin' : '']"
         >
           {{ $t('authCheck.signin') }}
         </button>
         <button
-          v-if="options.hasPasskey"
+          v-if="isCode"
           type="button"
+          class="secondary-button"
           :disabled="isLoading"
-          class="flex-center g2 w mt1 bg bg-border"
-          @click="signInWithPasskey(email)"
-        >
-          <Icon name="lucide:key-round" />
-          {{ $t('authCheck.passkey') }}
-        </button>
-        <button
-          v-if="!otpRequested"
-          type="button"
-          :disabled="isLoading"
-          :class="['flex-1 w mt1 bg bg-border', isLoading ? 'spin' : '']"
           @click="requestOtp"
         >
-          {{ $t('authCheck.getCode') }}
+          {{ otpRequested ? $t('authCheck.resendCode') : $t('authCheck.getCode') }}
         </button>
         <button
-          v-if="options.hasTOTP || options.hasPasskey"
+          v-if="alternatives.length > 1 && !showAlternatives"
           type="button"
-          class="w"
-          style="background: none; border: none; color: inherit"
+          class="secondary-button"
           :disabled="isLoading"
-          @click="useRecoveryCode = !useRecoveryCode"
+          @click="showAlternatives = true"
         >
-          {{ useRecoveryCode ? $t('cancel') : $t('authCheck.useRecoveryCode') }}
+          {{ $t('authCheck.otherWays') }}
         </button>
-        <p
-          v-if="otpRequested"
-          class="text-center"
-        >
-          {{ $t('authCheck.otpSent', { email }) }}
-        </p>
+        <template v-else>
+          <button
+            v-for="{ label, action } in alternatives"
+            :key="label"
+            type="button"
+            class="signin-method flex-center w mb1 fg b"
+            style="font-weight: normal"
+            :disabled="isLoading"
+            @click="action"
+          >
+            {{ label }}
+          </button>
+        </template>
       </form>
       <form
         v-else
@@ -419,7 +478,7 @@ onBeforeUnmount(() => WebAuthnAbortService.cancelCeremony())
         <span class="text-center muted-text my1">{{ $t('or') }}</span>
         <button
           type="button"
-          class="provider flex-center g2 w mb1 fg b"
+          class="signin-method flex-center g2 w mb1 fg b"
           style="font-weight: normal"
           @click="signInWithPasskey()"
         >
@@ -431,8 +490,7 @@ onBeforeUnmount(() => WebAuthnAbortService.cancelCeremony())
       <button
         v-if="appStore.authPromise"
         type="button"
-        class="mt2 w"
-        style="background: none; border: none; color: inherit"
+        class="secondary-button mt2 w"
         :disabled="isLoading"
         @click="(appStore.authPromise.resolve(false), emits('cancel'))"
       >
@@ -453,8 +511,14 @@ onBeforeUnmount(() => WebAuthnAbortService.cancelCeremony())
   color: var(--g-input-color);
 }
 
-.provider,
-:slotted(.provider) {
+.secondary-button {
+  background: none;
+  border: none;
+  color: inherit;
+}
+
+.signin-method,
+:slotted(.signin-method) {
   height: 40px;
   border-radius: var(--g-border-radius);
   font-size: 14px;
@@ -462,13 +526,13 @@ onBeforeUnmount(() => WebAuthnAbortService.cancelCeremony())
   cursor: pointer;
 }
 
-.provider:hover,
-:slotted(.provider:hover) {
+.signin-method:hover,
+:slotted(.signin-method:hover) {
   border-color: var(--g-active);
 }
 
-.provider > :is(img, .iconify),
-:slotted(.provider) > :is(img, .iconify) {
+.signin-method > :is(img, .iconify),
+:slotted(.signin-method) > :is(img, .iconify) {
   width: 20px;
   height: 20px;
 }

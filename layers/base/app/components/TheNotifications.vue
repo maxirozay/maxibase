@@ -7,6 +7,7 @@ const appStore = useAppStore()
     name="notifications"
     class="notifications flex-column fixed bottom right g2 m1"
     tag="div"
+    aria-live="polite"
   >
     <div
       v-for="notification in appStore.notifications"

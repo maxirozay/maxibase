@@ -72,7 +72,7 @@ async function signInAnonymously() {
         <a
           v-if="config.public.oauth.microsoft"
           href="/auth/microsoft"
-          class="provider b flex-center g2 mb1"
+          class="signin-method b flex-center g2 mb1"
         >
           <img
             src="/images/auth/microsoft.svg"

@@ -37,6 +37,8 @@ const auth = ref<AuthInfo>({
 const recoveryCodes = ref<string[]>([])
 const TOTPSecret = ref('')
 const TOTPCode = ref('')
+const TOTPToken = computed(() => TOTPCode.value.replace(/\s/g, ''))
+const isConfirmingTOTP = ref(false)
 const password1 = ref('')
 const password2 = ref('')
 const showPasswordChange = ref(false)
@@ -97,6 +99,7 @@ async function registerPasskey() {
       if (!user.value?.requiresMfaSetup) await navigateTo(localePath('index'), { replace: true })
     }
   } catch (e: any) {
+    if (e.name === 'NotAllowedError') return // cancelled or timed out
     appStore.notify(e?.data?.message || e?.message, 'error')
   }
 }
@@ -116,7 +119,8 @@ async function setPasskeyName(name: string, credentialId: string) {
 
 async function deletePasskey(credentialId: string) {
   try {
-    if (!(await checkAuth())) return
+    if (!(await appStore.confirm(t('userAuth.confirmDeletePasskey'))) || !(await checkAuth()))
+      return
     await $fetch('/api/auth/webauthn', {
       method: 'DELETE',
       body: { credentialId },
@@ -196,6 +200,7 @@ async function showTOTPSecret() {
       return
     }
     const response = await $fetch<{ secret: string }>('/api/auth/totp/generate')
+    TOTPCode.value = ''
     showTOTP.value = true
     TOTPSecret.value = response.secret
     await nextTick()
@@ -212,13 +217,14 @@ async function showTOTPSecret() {
 }
 
 async function confirmTOTP() {
-  if (TOTPCode.value.length !== 6) return
+  if (isConfirmingTOTP.value || TOTPToken.value.length !== 6) return
+  isConfirmingTOTP.value = true
   try {
     if (!(await checkAuth())) return
     const isFirstFactor = !hasSecondFactor.value
     await $fetch('/api/auth/totp/confirm', {
       method: 'POST',
-      body: { secret: TOTPSecret.value, token: TOTPCode.value },
+      body: { secret: TOTPSecret.value, token: TOTPToken.value },
     })
     TOTPSecret.value = ''
     TOTPCode.value = ''
@@ -231,7 +237,13 @@ async function confirmTOTP() {
     }
   } catch (e: any) {
     appStore.notify(e?.data?.message || e?.message, 'error')
+  } finally {
+    isConfirmingTOTP.value = false
   }
+}
+
+function confirmPastedTOTP() {
+  setTimeout(confirmTOTP)
 }
 
 async function disableTOTP() {
@@ -283,6 +295,7 @@ function formatDate(date: string) {
 }
 
 async function signOutDevice(id: string) {
+  if (!(await appStore.confirm(t('userAuth.confirmSignOutDevice')))) return
   try {
     if (!(await checkAuth())) return
     await $fetch('/api/auth/device', {
@@ -297,6 +310,7 @@ async function signOutDevice(id: string) {
 }
 
 async function deleteRefreshTokens() {
+  if (!(await appStore.confirm(t('userAuth.confirmSignOutAll')))) return
   if (!(await checkAuth())) return
   appStore.setLoading(true)
   try {
@@ -376,7 +390,7 @@ onMounted(getAuth)
               class="flex-column g2"
               @submit.prevent="confirmEmailChange"
             >
-              <label for="email-code">{{ $t('code') }}</label>
+              <label for="email-code">{{ $t('authCheck.emailCode') }}</label>
               <input
                 id="email-code"
                 v-model.trim="emailCode"
@@ -388,9 +402,17 @@ onMounted(getAuth)
               <p class="muted-text">
                 {{ $t('userAuth.emailChangeCodeSent', { email: newEmail }) }}
               </p>
-              <div class="text-right">
+              <div class="flex-row g1">
+                <button
+                  type="button"
+                  class="fg"
+                  @click="emailCodeSent = false"
+                >
+                  {{ $t('cancel') }}
+                </button>
                 <button
                   type="submit"
+                  class="ml"
                   :disabled="emailCode.length !== 6"
                 >
                   {{ $t('save') }}
@@ -419,6 +441,8 @@ onMounted(getAuth)
               <button
                 class="flex-center fg"
                 type="button"
+                :title="$t('showPassword') as string"
+                :aria-pressed="showPassword1"
                 @click="showPassword1 = !showPassword1"
               >
                 <Icon :name="showPassword1 ? 'lucide:eye-off' : 'lucide:eye'" />
@@ -476,21 +500,32 @@ onMounted(getAuth)
                 <button
                   class="flex-center fg"
                   type="button"
+                  :title="$t('showPassword') as string"
+                  :aria-pressed="showPassword2"
                   @click="showPassword2 = !showPassword2"
                 >
                   <Icon :name="showPassword2 ? 'lucide:eye-off' : 'lucide:eye'" />
                 </button>
               </div>
-              <label class="flex-row g1">
+              <label>
                 <input
                   v-model="signOutOthers"
                   type="checkbox"
+                  class="mr1"
                 />
                 {{ $t('userAuth.signOutOthers') }}
               </label>
-              <div class="text-right">
+              <div class="flex-row g1 mt1">
+                <button
+                  type="button"
+                  class="fg"
+                  @click="showPasswordChange = false"
+                >
+                  {{ $t('cancel') }}
+                </button>
                 <button
                   type="submit"
+                  class="ml"
                   :disabled="password1 !== password2 || !isPasswordValid"
                 >
                   {{ $t('save') }}
@@ -667,7 +702,7 @@ onMounted(getAuth)
     <div
       v-if="showTOTP && TOTPSecret"
       class="modal"
-      @click.self="showTOTP = false"
+      @click.self="showTOTP = isConfirmingTOTP"
     >
       <div
         class="p3"
@@ -687,15 +722,34 @@ onMounted(getAuth)
           </p>
         </div>
         <label for="totp-code">{{ $t('code') }}</label>
-        <div class="flex-row group">
+        <form
+          class="flex-row group"
+          @submit.prevent="confirmTOTP"
+        >
           <input
             id="totp-code"
             type="text"
             v-model.trim="TOTPCode"
             autocomplete="one-time-code"
-            @keyup="confirmTOTP"
+            inputmode="numeric"
+            required
+            @paste="confirmPastedTOTP"
           />
-        </div>
+          <button
+            type="submit"
+            :class="isConfirmingTOTP ? 'spin' : ''"
+            :disabled="isConfirmingTOTP || TOTPToken.length !== 6"
+          >
+            {{ $t('confirm') }}
+          </button>
+        </form>
+        <button
+          class="w mt2 fg"
+          :disabled="isConfirmingTOTP"
+          @click="showTOTP = false"
+        >
+          {{ $t('cancel') }}
+        </button>
       </div>
     </div>
   </div>
