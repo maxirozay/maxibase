@@ -7,11 +7,15 @@ const querySchema = z.object({
   to: z.iso.datetime(),
   search: z.string().optional(),
   type: z.enum(logTypeValues).optional().catch(undefined),
+  source: z.enum(['client', 'server']).optional().catch(undefined),
   limit: z.coerce.number().int().positive().max(2000).default(200),
 })
 
 export default defineEventHandler(async (event) => {
-  const { from, to, search, type, limit } = await getValidatedQuery(event, querySchema.parse)
+  const { from, to, search, type, source, limit } = await getValidatedQuery(
+    event,
+    querySchema.parse,
+  )
   const text = prepareStringForSearch(search)
 
   const rows = await db.query.authLogs.findMany({
@@ -21,6 +25,8 @@ export default defineEventHandler(async (event) => {
         lte: new Date(to),
       },
       type: type ? { eq: type } : EmptyFilter,
+      // /api/log adds the client prefix to what the browsers send
+      origin: source ? { [source === 'client' ? 'like' : 'notLike']: 'client%' } : EmptyFilter,
       OR: text
         ? [
             { summary: { ilike: text } },

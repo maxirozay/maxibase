@@ -29,11 +29,20 @@ describe('GET /api/admin/logs', () => {
     await handler({ query: range })
     expect(where().type).toBe(EmptyFilter)
     expect(where().OR).toBe(EmptyFilter)
+    expect(where().origin).toBe(EmptyFilter)
   })
 
   it('filters by type and search', async () => {
     await handler({ query: { ...range, type: 'error', search: 'boom' } })
     expect(where().type).toEqual({ eq: 'error' })
     expect(where().OR).toContainEqual({ summary: { ilike: '%boom%' } })
+  })
+
+  it('tells the errors of the server from those of the browsers', async () => {
+    await handler({ query: { ...range, source: 'server' } })
+    expect(where().origin).toEqual({ notLike: 'client%' })
+    findMany.mockClear()
+    await handler({ query: { ...range, source: 'client' } })
+    expect(where().origin).toEqual({ like: 'client%' })
   })
 })

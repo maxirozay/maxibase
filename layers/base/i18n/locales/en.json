@@ -32,6 +32,7 @@
   "fileTooLarge": "Too large, max {max} MB: {files}",
   "formatFailed": "Could not format or upload {files}",
   "language": "Language | Languages",
+  "newErrorLogs": "New errors were logged, check the logs",
   "or": "or",
   "password": "Password",
   "paste": "Paste",

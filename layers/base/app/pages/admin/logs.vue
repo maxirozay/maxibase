@@ -4,6 +4,7 @@ definePageMeta({
 })
 
 const appStore = useAppStore()
+const { query } = useRoute()
 
 const isLoading = ref()
 const error = ref('')
@@ -13,10 +14,12 @@ const shownLimit = ref(0)
 const expanded = ref(new Set<number>())
 const day = 24 * 60 * 60 * 1000
 const offset = new Date().getTimezoneOffset() * 60 * 1000 - 60000
-const from = ref(new Date(Date.now() - 7 * day - offset).toISOString().substring(0, 16))
+const since = Date.parse(String(query.from)) || Date.now() - 7 * day
+const from = ref(new Date(since - offset - 60000).toISOString().substring(0, 16))
 const to = ref(new Date(Date.now() - offset).toISOString().substring(0, 16))
 const search = ref('')
-const type = ref('')
+const type = ref(query.type === 'error' ? 'error' : '')
+const source = ref('')
 const hideDuplicates = ref(true)
 const duplicateMap = ref({} as Record<string, any[]>)
 const sortBy = ref('time')
@@ -102,6 +105,7 @@ async function getLogs() {
         to: toUTC(to.value),
         search: search.value,
         type: type.value || undefined,
+        source: source.value || undefined,
       },
     })
     logs.value = response.logs
@@ -131,8 +135,10 @@ async function getLogs() {
   }
 }
 
-onMounted(() => {
-  getLogs()
+onMounted(async () => {
+  const openedAt = Date.now()
+  await getLogs()
+  if (!error.value) localStorage.setItem('logs-seen-at', openedAt.toString())
 })
 </script>
 
@@ -180,6 +186,23 @@ onMounted(() => {
             >
               {{ logType.label }}
             </option>
+          </select>
+        </div>
+        <div class="flex-row group fg flex-1">
+          <label
+            for="source"
+            class="p-input"
+          >
+            Source
+          </label>
+          <select
+            v-model="source"
+            id="source"
+            @change="getLogs"
+          >
+            <option value="">All</option>
+            <option value="server">Server</option>
+            <option value="client">Browser</option>
           </select>
         </div>
         <div class="flex-row group fg flex-1">

@@ -1,3 +1,5 @@
+import type { RouteLocationNamedI18n } from 'vue-router'
+
 export const useAppStore = defineStore('app', () => {
   const isLoading = ref(false)
   const notifications = ref(
@@ -7,6 +9,7 @@ export const useAppStore = defineStore('app', () => {
       type: 'error' | 'danger' | 'success'
       isSticky: boolean
       params?: Record<string, string | number>
+      to?: RouteLocationNamedI18n
     }[],
   )
   const confirmation = ref<{
@@ -54,11 +57,16 @@ export const useAppStore = defineStore('app', () => {
     {
       isSticky = false,
       params, // values for the translation of message
-    }: { isSticky?: boolean; params?: Record<string, string | number> } = {},
+      to,
+    }: {
+      isSticky?: boolean
+      params?: Record<string, string | number>
+      to?: RouteLocationNamedI18n
+    } = {},
   ) {
     if (!message) return
     const id = ++lastNotificationId
-    notifications.value.push({ id, message: handleZodError(message), type, isSticky, params })
+    notifications.value.push({ id, message: handleZodError(message), type, isSticky, params, to })
 
     if (!isSticky) {
       setTimeout(() => removeNotification(id), 5000)

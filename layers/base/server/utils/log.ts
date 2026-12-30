@@ -1,13 +1,13 @@
 import { useRuntimeConfig } from 'nuxt/server'
 import { authLogs, authUsers } from '#server/database/schema'
-import { and, desc, eq, gte, isNotNull, isNull, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, isNotNull, lt, sql } from 'drizzle-orm'
 import type { RequestEvent } from 'nuxt/server'
 
 const MAX_DAILY_DUPLICATES = 100
 
 export type LogOptions = {
   data?: unknown
-  origin?: string // defaults to the event's path and method
+  origin?: string // defaults to the event's path and method, or to server
   type?: string
   event?: RequestEvent // adds the user, IP address and user agent
 }
@@ -23,7 +23,7 @@ export async function log(
   const row = {
     userId: session?.user?.id,
     type,
-    origin: origin || (event ? `${event.url.pathname} ${event.req.method}` : undefined),
+    origin: origin || (event ? `${event.url.pathname} ${event.req.method}` : 'server'),
     summary,
     data,
     ipAddress: event ? await getIP(event) : null,
@@ -54,7 +54,7 @@ export async function log(
     .where(eq(authLogs.id, today[0]!.id))
 }
 
-type LogRow = { summary: string; origin?: string; type: string }
+type LogRow = { summary: string; origin: string; type: string }
 
 function findTodaysDuplicates({ summary, origin, type }: LogRow) {
   const startOfDay = new Date()
@@ -66,7 +66,7 @@ function findTodaysDuplicates({ summary, origin, type }: LogRow) {
     .where(
       and(
         eq(authLogs.summary, summary),
-        origin ? eq(authLogs.origin, origin) : isNull(authLogs.origin),
+        eq(authLogs.origin, origin),
         eq(authLogs.type, type),
         gte(authLogs.time, startOfDay),
       ),
@@ -87,7 +87,7 @@ async function alertAdmins({ summary, origin, type }: LogRow) {
       sendEmailTemplate('logAlert', {
         to: admin.email!,
         locale: admin.locale ?? 'en',
-        params: { summary, origin: origin ?? '-', type, count: MAX_DAILY_DUPLICATES, logsUrl },
+        params: { summary, origin, type, count: MAX_DAILY_DUPLICATES, logsUrl },
       }),
     ),
   )

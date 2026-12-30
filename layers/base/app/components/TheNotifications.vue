@@ -1,5 +1,9 @@
 <script setup lang="ts">
 const appStore = useAppStore()
+
+function colorClass(type?: string) {
+  return type === 'error' ? 'danger' : type
+}
 </script>
 
 <template>
@@ -12,15 +16,29 @@ const appStore = useAppStore()
     <div
       v-for="notification in appStore.notifications"
       :key="notification.id"
-      :class="[
-        'px2 py1 flex-row flex-center shadow',
-        notification.type === 'error' ? 'danger' : notification.type || 'fg',
-      ]"
+      :class="['flex-row group shadow', colorClass(notification.type) || 'fg']"
     >
-      {{ $t(notification.message, notification.params ?? {}) }}
+      <NuxtLinkLocale
+        v-if="notification.to"
+        :to="notification.to"
+        :class="['flex-auto flex-center px2 py1', colorClass(notification.type) || 'fg']"
+        @click="appStore.removeNotification(notification.id)"
+      >
+        {{ $t(notification.message, notification.params ?? {}) }}
+      </NuxtLinkLocale>
+      <div
+        v-else
+        class="flex-auto flex-center px2 py1"
+      >
+        {{ $t(notification.message, notification.params ?? {}) }}
+      </div>
       <button
         v-if="notification.isSticky"
-        :class="[notification.type, notification.type + '-border', 'py0 pr0']"
+        :class="[
+          colorClass(notification.type),
+          colorClass(notification.type) + '-border',
+          'px2 py0',
+        ]"
         @click="appStore.removeNotification(notification.id)"
       >
         <svg

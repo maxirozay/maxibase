@@ -38,14 +38,14 @@ describe('log duplicates', () => {
 
   it('emails the admins on the 100th', async () => {
     todaysDuplicates = 99
-    await log('boom', { type: 'error', origin: 'clean task' })
+    await log('boom', { type: 'error' })
     await vi.waitFor(() => expect(sendEmailTemplate).toHaveBeenCalledOnce())
     expect(sendEmailTemplate).toHaveBeenCalledWith('logAlert', {
       to: 'admin@app.test',
       locale: 'fr',
       params: {
         summary: 'boom',
-        origin: 'clean task',
+        origin: 'server',
         type: 'error',
         count: 100,
         logsUrl: 'https://app.test/admin/logs',

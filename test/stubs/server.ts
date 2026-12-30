@@ -21,3 +21,4 @@ export const useKV = (...args: any[]) => global.useKV(...args)
 export const useServerHooks = (...args: any[]) => global.useServerHooks(...args)
 export const definePlugin = (...args: any[]) => global.definePlugin(...args)
 export const defineTask = (...args: any[]) => global.defineTask(...args)
+export const HTTPError = { isError: (error: any) => error?.name === 'HTTPError' }

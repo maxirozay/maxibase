@@ -32,6 +32,7 @@
   "fileTooLarge": "Trop volumineux, max {max} Mo : {files}",
   "formatFailed": "Impossible de formater ou téléverser {files}",
   "language": "Langue | Langues",
+  "newErrorLogs": "De nouvelles erreurs ont été enregistrées, consultez les logs",
   "or": "ou",
   "password": "Mot de passe",
   "paste": "Coller",
